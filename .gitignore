@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+# Pipeline outputs
+output/
+*_output/
+# Pipeline outputs created when running the examples in place
+examples/*/
+# Editor swap files
+*.kate-swp
+*.swp

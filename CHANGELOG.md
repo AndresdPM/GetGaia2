@@ -1,0 +1,146 @@
+# Changelog
+
+## 2.0.0 (2026-10)
+
+Complete rewrite of GetGaia as an installable package (`pip install -e .`,
+command `getgaia`).
+
+* Release registry (`getgaia.releases`) with Gaia DR3 fully configured and
+  DR4 pre-registered (table `gaiadr4.gaia_source`, epoch J2017.5,
+  calibration values pending). Every correction can be disabled.
+* Membership model fitted by expectation maximisation combining extreme
+  deconvolution in proper motion-parallax space (full covariance matrices,
+  systematic floors), error-aware colour-magnitude densities with
+  leave-one-out correction, and an elliptical exponential/Plummer profile.
+* Downloads through the synchronous interface as `source_id` intervals of
+  the HEALPix pixels covering the cone (`archive.healpix_pixels`,
+  `plan_units`), paginated by `source_id`, concurrent and cached; anonymous
+  access. The intervals keep the archive on its primary-key index: with
+  proper-motion or parallax filters a plain cone search may abandon the
+  positional index, and anonymous asynchronous jobs are aborted after 60 s
+  of execution and truncated at 50 000 rows (archive release 3.15).
+* Removed dependencies: `mgefit`, `vorbin`, `scikit-learn`, the DR2 RUWE
+  tables, `multiprocessing` pools. Removed Gaia DR2/EDR3-only code paths
+  (DR2 RUWE normalisation, EDR3 G-band correction, which DR3 already
+  includes). The Voronoi sigma-clipping step was dropped: contaminants are
+  handled by the mixture model.
+* Full covariance matrix of the systemic motion (inverse Fisher
+  information plus the quasar systematic covariance) in the summary; when
+  the quasar analysis is not available the release's systematic floors are
+  used instead (`systematics_source`).
+* Optional measurement of the local astrometric systematics on Gaia-CRF3
+  quasars. The quasars within `--quasar-radius` (3 deg) are interpolated
+  to the footprint of the members with a Gaussian process whose prior is
+  the angular covariance function of the release (`AngularCovariance`,
+  Lindegren et al. 2021 for DR3): the posterior mean is the local offset
+  of the reference frame and the posterior covariance the systematic term,
+  which tends to the all-sky floor without nearby quasars; the offset is
+  added in quadrature unless `--quasar-correct`. `--quasar-cone-only`
+  keeps the earlier estimator (cone mean and deconvolved scatter).
+  `pipeline.rebudget()` recomputes the budget of a finished run.
+* Object/field regions from a preliminary elliptical profile fit of the
+  proper-motion pre-selected stars: the field annulus follows the shape of
+  the system. Per-term probability columns in the output catalogue.
+* Literature-guided region fit: the literature shape (`--half-light-radius`,
+  `--ellipticity`, `--position-angle`) is the starting point and the
+  reference of the validation (size bound, target inside the fitted
+  half-light ellipse, size within a factor of three); a failed fit is
+  repeated with the centre fixed, then replaced by the literature shape, or
+  by a 0.15 deg circle without literature; the summary records the
+  `shape_source`. The contrast boundary is capped at 5 half-light radii.
+  Without members the systemic motion is reported as NaN. The cone is
+  enlarged until the control annulus holds `--min-annulus-stars` (500)
+  clean stars, up to `--max-field-radius` (3 deg).
+* Detection test: the members found within 2.5 half-light radii are
+  compared with the number the model would select among the control-annulus
+  stars placed in that aperture (full astrometric and CMD likelihood); the
+  summary also gives the field stars expected above the threshold, i.e. the
+  expected contamination of the member list. The spatial profile is refitted
+  during the EM whenever at least 30 members are expected
+  (`min_sky_members`). When the preliminary fit had failed, the
+  probability-weighted refit is adopted if it passes the validation of the
+  preliminary fit and keeps the half-light radius within a factor 1.5 of the
+  literature one (`refit_max_size_ratio`), otherwise the fixed shape is kept;
+  when the fitted profile leaves more than 2 per cent of its light in the
+  control annulus and the boundary drawn from it moves by more than 10 per
+  cent, the regions are redrawn from it and the model refitted
+  (second pass; `--no-iterate-regions`, summary keys `passes`, `light_outside`); the summary records
+  the origin of the final profile (`sky_source`).
+* The finder returns up to five candidates (`regions.proper_motion_candidates`); with a
+  distance, candidates faster than `--max-velocity` (1000 km/s) or with an incompatible
+  parallax are rejected, and on a terminal the user chooses among the rest. The thresholds
+  of the finder and of the detection test are options (`--finder-threshold`,
+  `--detection-threshold`, 3 sigma each); the automatic 2-sigma second attempt is gone.
+  The summary records `detected` and `result_class` (M / F / N). With a distance, the
+  velocity bound is applied again to the systemic proper motion of the final membership
+  (summary `velocity_exceeded`), and in blind mode a membership without a finder candidate
+  is not reported as a detection: in both cases the model has followed a population that
+  is not the target.
+* The cone is enlarged (up to `--max-field-radius`) when the object boundary drawn from the
+  preliminary profile fit exceeds `--max-object-fraction` of the cone radius (0.5), so that
+  an extended system (Fornax, Sextans) keeps a proper control annulus.
+* Without a literature line-of-sight velocity, the object velocity component starts from
+  the stars of the object region that share the proper-motion guess, with a broad initial
+  dispersion (a tight start at the field velocity excluded fast clusters outright).
+* The finder-level measurement (proper motion with errors, parallax, significance,
+  half-excess radius, distance) is reported in the summary (`finder`) next to the
+  member-based one, with a warning when they disagree (`finder_consistent`).
+* `regions.estimate_distance`: distance from the data (significant parallax at the
+  proper-motion peak, or the onset of the giant-branch luminosity function as the TRGB) for
+  runs without a proper-motion guess, used to cap the dispersion (summary `distance_estimate`).
+* `--lock-dispersion CAP`: optional two-stage fit (tight cap, then released) from a peak.
+* `--blind` (`PipelineConfig.blind`): position only; growing search radius
+  (`blind_max_search_radius`); summary key `blind`. The batch driver takes `--blind` too,
+  and `examples/run_tiers.py` runs a batch through the quality tiers (position only, plus the
+  literature distance, plus the literature proper motion, dedicated runs) and writes
+  `tiers.csv` with the first tier that recovers each system.
+* On a terminal, the code asks for a proper-motion guess when Simbad lists none
+  (`--no-ask`, `PipelineConfig.ask_pm`); `Target.pm_source` and the summary key
+  `pm_guess_source` record where the guess came from.
+* The distance of a known system comes from Simbad when the user gives none (median of the
+  `mesdistance` measurements, `Target.distance_kpc`, `distance_source`, `distance_n`) and
+  enables the dispersion cap and the velocity bound in the default mode; not in blind mode.
+  The Simbad query falls back to the Harvard mirror on the last attempt.
+* `--pm-fallback PMRA PMDEC` (`PipelineConfig.pm_fallback`): a proper-motion guess used
+  only when Simbad gives none; the Local Group driver passes the LVDB proper motion.
+* Without a proper-motion guess the EM starts from the densest excess of the inner
+  region over the field in proper-motion space, with each star spread by its own
+  error, over a growing aperture (`regions.proper_motion_peak`; `--no-pm-peak`;
+  summary keys `pm_guess`, `pm_guess_source`, `pm_peak_radius`); the radius that
+  holds half of the excess is a size guess used to validate the preliminary
+  profile and as the fallback shape (`shape_source` / `sky_source` "pm-peak").
+* `--max-fit-stars` (300 000): in denser cones the control annulus is
+  subsampled for the fit and the remaining stars are evaluated afterwards.
+* `getgaia.reselect` re-applies a membership threshold to a saved catalogue
+  (member count, expected contamination, mean motion) without refitting.
+* Probabilities are evaluated for every star with astrometry; the quality
+  screening only decides which stars train the model and (by default)
+  which ones are flagged as members. Thresholds configurable from the CLI.
+* `AngularCovariance` in the release registry (DR3: Lindegren et al. 2021a
+  large-scale terms plus a 0.25 deg small-scale term, V_mu(0) = 550
+  (muas/yr)^2, V_plx(0) = 700 muas^2); `--quasar-radius` defaults to 3 deg;
+  `--quasar-cone-only` keeps the cone estimator. The quasar block of the
+  summary reports the local offset, its error, the prior floor over the
+  footprint and the chi-square of the residuals; `quasar_offset_applied`
+  records whether the offset was subtracted.
+* `pipeline.rebudget(run_dir)` recomputes the error budget of a finished
+  run with the quasar field (no refit); the previous budget is kept under
+  `error_budget_previous`. `examples/run_local_group.py` collects the
+  quasar columns (`n_quasars`, `quasar_offset_*`, `quasar_chi2`,
+  `systematics_source`).
+* `tests/synthetic.py`: `make_catalogue(max_gmag=...)`.
+* `--no-sky` no longer confines the object to the object region: without
+  the spatial term the object density is uniform over the cone and members
+  may lie anywhere (extended structures); the regions only define the
+  control field.
+* Test suite on synthetic data plus network tests (Simbad, archive, Fornax).
+* Line-of-sight velocities in the membership model (`getgaia.rv`): the
+  Gaia RVS velocities and, with `--rv-catalog`, an external catalogue
+  matched by `source_id` or by position (`--rv-match-radius`, `--rv-epoch`)
+  enter as a velocity term for the stars that have one (object: systemic
+  velocity and deconvolved dispersion; field: broad Gaussian from the reflex
+  solar motion, refined on the control-annulus stars). Stars without a
+  velocity are unaffected. The summary reports `vlos_systemic`, its
+  statistical, systematic and total errors, the intrinsic dispersion with its
+  statistical error (`vlos_dispersion_error`, from the Fisher information of
+  the variance) and the joint 4x4 covariance matrices (`systemic_cov_*_4d`).

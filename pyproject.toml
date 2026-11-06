@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "getgaia"
+version = "2.0.0"
+description = "Download Gaia data and select member stars of stellar systems with a probabilistic, uncertainty-aware model."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Andrés del Pino Molina" }]
+requires-python = ">=3.10"
+keywords = ["gaia", "astronomy", "astrometry", "proper motions", "membership", "dwarf galaxies", "globular clusters"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: BSD License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+    "astropy>=5.3",
+    "astroquery>=0.4.8",
+]
+
+[project.optional-dependencies]
+# Gaia DR3 parallax zero-point correction (Lindegren et al. 2021).
+dr3 = ["gaiadr3-zeropoint>=0.0.4"]
+# Mock catalogues with Gaia DR3 error models (getgaia.simulate).
+mock = ["PyGaia>=3.0"]
+dev = ["pytest>=7", "gaiadr3-zeropoint>=0.0.4", "PyGaia>=3.0"]
+
+[project.scripts]
+getgaia = "getgaia.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/AndresdPM/GetGaia2"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["network: tests that query the Gaia archive and Simbad (slow, need internet)"]
+addopts = "-m 'not network'"
