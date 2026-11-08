@@ -3,7 +3,8 @@
 ## 2.0.0 (2026-10)
 
 Complete rewrite of GetGaia as an installable package (`pip install -e .`,
-command `getgaia`).
+command `getgaia`). The method and its validation are described in
+[del Pino (2026, arXiv:2611.07227)](https://arxiv.org/abs/2611.07227).
 
 * Release registry (`getgaia.releases`) with Gaia DR3 fully configured and
   DR4 pre-registered (table `gaiadr4.gaia_source`, epoch J2017.5,

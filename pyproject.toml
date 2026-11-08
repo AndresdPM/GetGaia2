@@ -39,6 +39,7 @@ getgaia = "getgaia.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/AndresdPM/GetGaia2"
+Paper = "https://arxiv.org/abs/2611.07227"
 
 [tool.setuptools.packages.find]
 where = ["src"]

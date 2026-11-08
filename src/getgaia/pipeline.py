@@ -1056,14 +1056,14 @@ def report(summary: dict, result: MembershipResult) -> None:
              f"Members: {summary['n_members']} ({summary['n_above_threshold']} above the threshold, "
              f"{summary['n_members_expected']:.1f} expected among the fitted stars)",
              f"Detection significance: {summary.get('detection_significance', float('nan')):.1f} "
-             f"({summary.get("n_field_expected", float("nan")):.0f} stars predicted by the field in the object volume)"]
+             f"({summary.get('n_field_expected', float('nan')):.0f} stars predicted by the field in the object volume)"]
     for i, name in enumerate(result.labels):
         value, error = round_to_error(result.object_mean[i], result.object_mean_error[i])
         line = f"{name:>10s} (model) = {value} +- {error} (stat)"
         if f"{name}_systemic_error_systematic" in summary:
-            line += f" +- {summary[f'{name}_systemic_error_systematic']:.3f} (sys)"
+            line += f" +- {summary[name + '_systemic_error_systematic']:.3f} (sys)"
             if summary.get("quasar_offset_applied"):
-                line += f"; corrected for the quasar offset: {summary[f'{name}_systemic_corrected']:.4f}"
+                line += f"; corrected for the quasar offset: {summary[name + '_systemic_corrected']:.4f}"
         lines.append(line + f"   intrinsic dispersion {result.object_dispersion[i]:.3f}")
     if result.n_rv > 0 and not np.isfinite(result.rv_systemic):
         lines.append(f"      vlos (model) = undefined ({result.n_rv_members_expected:.1f} expected members with a velocity "
@@ -1075,8 +1075,8 @@ def report(summary: dict, result: MembershipResult) -> None:
                      f"of {result.n_rv}; field {result.rv_field_mean:.0f} +- {result.rv_field_sigma:.0f})")
     if "quasars" in summary:
         q = summary["quasars"]
-        offsets = ", ".join(f"{name} {q[f'{name}_offset']:+.4f} +- {q[f'{name}_offset_error']:.4f}"
-                            f" (scatter {q[f'{name}_dispersion']:.4f})" for name in result.labels)
+        offsets = ", ".join(f"{name} {q[name + '_offset']:+.4f} +- {q[name + '_offset_error']:.4f}"
+                            f" (scatter {q[name + '_dispersion']:.4f})" for name in result.labels)
         lines.append(f"   quasars: {q['n_quasars_used']}/{q['n_quasars_total']} used; offsets {offsets}")
     for name in ("pmra", "pmdec", "parallax", "radial_velocity"):
         if f"{name}_wmean" in summary and np.isfinite(summary[f"{name}_wmean"]):

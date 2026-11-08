@@ -6,7 +6,8 @@ Download Gaia data for a stellar system (dwarf galaxy, globular cluster, ...)
 and select its member stars with a probabilistic model that uses the full
 astrometric covariance matrix (extreme deconvolution), the photometric
 uncertainties (heteroscedastic colour-magnitude density) and, optionally, the
-spatial distribution of the system.
+spatial distribution of the system. The method and its validation are
+described in del Pino (2026, arXiv:2611.07227).
 
 The public entry points are:
 
