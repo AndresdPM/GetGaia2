@@ -59,3 +59,4 @@ def weighted_statistics(table: pd.DataFrame, columns, weights=None) -> dict:
         stats[f"{column}_std"] = float(std)
     stats["n_effective"] = float(n_eff)
     return stats
+

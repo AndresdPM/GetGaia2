@@ -183,3 +183,4 @@ class CMDDensity:
         values = np.maximum(values, 0.0)
         result[valid] = (1.0 - self.background) * values + self.background / self.grid_area
         return result
+
