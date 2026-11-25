@@ -26,7 +26,6 @@ import shutil
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +36,8 @@ sys.path.insert(0, str(HERE))
 from local_group_catalogue import LOCAL_GROUP  # noqa: E402
 from globular_clusters_catalogue import GLOBULAR_CLUSTERS  # noqa: E402
 from lvdb_keys import key_of, load_lvdb  # noqa: E402
+from batch_resources import (DEFAULT_ARCHIVE_SLOTS, default_jobs, describe, estimate_memory_gb,  # noqa: E402
+                             limit_blas_threads, memory_budget_gb, scheduled_map, set_archive_slots, sizes_from)
 
 COMMON = ["--quasars", "--no-plots", "--threshold", "0.9", "--no-simbad"]
 MAX_CONTAMINATION = 0.10      # the contamination limit of the M class (the pipeline's default)
@@ -94,6 +95,7 @@ def run_one(name: str, coords: tuple[float, float], out_dir: Path, cache_from: P
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--catalogue", choices=("dwarfs", "clusters"), default="dwarfs")
+    ap.add_argument("--release", default="dr3", help="Gaia data release passed to every run (getgaia --release)")
     ap.add_argument("--lvdb", help="LVDB directory: literature distances (tier 2) and proper motions")
     ap.add_argument("--harris", help="Harris (1996, 2010 edition) catalogue CSV: distances of the globular clusters (Rsun)")
     ap.add_argument("--coords-from", required=True, help="batch directory whose summaries give the coordinates")
@@ -102,7 +104,16 @@ def main(argv=None) -> int:
     ap.add_argument("--informed-dir", required=True, help="informed batch (tier 3)")
     ap.add_argument("--tuned-dir", help="dedicated runs (tier 4)")
     ap.add_argument("--out", required=True, help="root of the tier directories and of tiers.csv")
-    ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--jobs", type=int, default=default_jobs(),
+                    help="systems run concurrently, at most (default: one per physical core within the memory budget; "
+                         "the scheduler admits each system only when its estimated memory fits)")
+    ap.add_argument("--memory-budget", type=float, metavar="GB", default=None,
+                    help="memory the batch may plan to use (default: 85%% of the physical memory)")
+    ap.add_argument("--archive-slots", type=int, default=DEFAULT_ARCHIVE_SLOTS,
+                    help="concurrent archive queries of the whole machine, shared by every getgaia process (0: no limit)")
+    ap.add_argument("--sizes-from", metavar="DIR",
+                    help="batch whose summaries give the cone size of each system, to estimate its memory "
+                         "(default: the blind batch of --tier1-dir, then --coords-from)")
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--skip", nargs="*", default=[], help="systems not to run (e.g. cones too large for the machine)")
     ap.add_argument("--max-distance", type=float, default=850.0)
@@ -115,9 +126,15 @@ def main(argv=None) -> int:
     ap.add_argument("--max-velocity", type=float, default=1000.0, help="km/s: a tier 1 result faster than this at the "
                                                                       "literature distance is discarded and the system goes to tier 2")
     args = ap.parse_args(argv)
+    limit_blas_threads(args.jobs)
+    set_archive_slots(args.archive_slots)
 
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
     coords_dir, tier1_dir, informed_dir = Path(args.coords_from), Path(args.tier1_dir), Path(args.informed_dir)
+    budget = args.memory_budget or memory_budget_gb()
+    sizes = {**sizes_from(coords_dir), **sizes_from(tier1_dir), **sizes_from(out / "tier1"), **sizes_from(args.sizes_from)}
+    cost = lambda n: estimate_memory_gb(sizes.get(label(n)))  # noqa: E731
+    print(describe(args.jobs, budget) + f"; cone sizes known for {len(sizes)} systems", flush=True)
     tuned_dir = Path(args.tuned_dir) if args.tuned_dir else None
     if args.catalogue == "dwarfs":
         systems = [n for n, d, ov in LOCAL_GROUP if d <= args.max_distance and n not in {"LMC", "SMC", "M 31", "M 33", "Sagittarius dSph"}]
@@ -195,9 +212,10 @@ def main(argv=None) -> int:
         else:
             record(name, 1, s, (t1 if load_summary(t1, lab) else tier1_dir) / lab)
     print(f"tier 1: {len(systems) - len(rerun)} reused, {len(rerun)} to run", flush=True)
+    release = ["--release", args.release]
     if not args.table_only:
-        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            list(pool.map(lambda n: run_one(n, coords_of(n), t1, tier1_dir, []), [n for n in rerun if coords_of(n)]))
+        scheduled_map(lambda n: run_one(n, coords_of(n), t1, tier1_dir, release), [n for n in rerun if coords_of(n)],
+                      args.jobs, cost=cost, budget_gb=budget)
     for name in rerun:
         record(name, 1, load_summary(t1, label(name)), t1 / label(name))
     # The velocity bound of the finder, applied after the fact to the results of each tier at the literature
@@ -237,8 +255,8 @@ def main(argv=None) -> int:
         print(f"tier {tier}: {len(todo)} systems", flush=True)
         if not args.table_only:
             todo_run = [n for n in todo if load_summary(tdir, label(n)) is None]
-            with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-                list(pool.map(lambda n: run_one(n, coords_of(n), tdir, t1, ["--distance", f"{distance_of(n):.3f}"] + extra), todo_run))
+            scheduled_map(lambda n: run_one(n, coords_of(n), tdir, t1, release + ["--distance", f"{distance_of(n):.3f}"] + extra),
+                          todo_run, args.jobs, cost=cost, budget_gb=budget)
         for name in todo:
             record(name, tier, load_summary(tdir, label(name)), tdir / label(name))
         velocity_check(tier)

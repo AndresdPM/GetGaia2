@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+* Machine-wide cap on concurrent archive queries: `getgaia.archive.archive_slot`
+  holds one of `GETGAIA_ARCHIVE_SLOTS` lock-file slots (in
+  `GETGAIA_ARCHIVE_SLOTS_DIR`, default a `getgaia-archive-slots` folder of the
+  temporary directory) around every query, shared by all the `getgaia`
+  processes of a batch. Unset, nothing changes.
+* Batch drivers (`examples/run_local_group.py`, `examples/run_tiers.py`) sized
+  to the machine through the new `examples/batch_resources.py`: one
+  single-threaded run per physical core at most (`--jobs`), admitted by a
+  memory-aware scheduler that estimates each cone from a previous batch
+  (`--sizes-from`; 0.5 GB plus 3.5 GB per million sources) within
+  `--memory-budget` (85 % of the memory by default), the largest systems first;
+  `--archive-slots` (16) and `--release` options; `--cache-from` now creates the
+  missing cache directories so that one tree serves every batch and release.
+
 ## 2.0.0 (2026-10)
 
 Complete rewrite of GetGaia as an installable package (`pip install -e .`,

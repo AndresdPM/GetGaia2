@@ -24,7 +24,6 @@ import json
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +35,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from local_group_catalogue import LOCAL_GROUP  # noqa: E402
 from globular_clusters_catalogue import GLOBULAR_CLUSTERS  # noqa: E402
 from lvdb_keys import load_lvdb, lvdb_overrides  # noqa: E402
+from batch_resources import (DEFAULT_ARCHIVE_SLOTS, default_jobs, describe, estimate_memory_gb,  # noqa: E402
+                             limit_blas_threads, memory_budget_gb, scheduled_map, set_archive_slots, sizes_from)
 
 # Large or very crowded systems that are not run by default.
 SKIP = {"LMC", "SMC", "M 31", "M 33", "Sagittarius dSph"}
@@ -163,7 +164,16 @@ def to_markdown(table: pd.DataFrame) -> str:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output-dir", default="runs/local_group")
-    parser.add_argument("--jobs", type=int, default=2, help="galaxies processed concurrently")
+    parser.add_argument("--jobs", type=int, default=default_jobs(),
+                        help="galaxies processed concurrently, at most (default: one per physical core within the memory "
+                             "budget; the scheduler admits each system only when its estimated memory fits)")
+    parser.add_argument("--memory-budget", type=float, metavar="GB", default=None,
+                        help="memory the batch may plan to use (default: 85%% of the physical memory)")
+    parser.add_argument("--archive-slots", type=int, default=DEFAULT_ARCHIVE_SLOTS,
+                        help="concurrent archive queries of the whole machine, shared by every getgaia process (0: no limit)")
+    parser.add_argument("--sizes-from", metavar="DIR",
+                        help="batch whose summaries give the cone size of each system, to estimate its memory "
+                             "(default: --coords-from, then --cache-from)")
     parser.add_argument("--rerun", action="store_true", help="recompute galaxies with existing results")
     parser.add_argument("--only", nargs="*", help="process only these galaxies")
     parser.add_argument("--blind", action="store_true",
@@ -177,6 +187,7 @@ def main(argv=None) -> int:
                                        "radii and distances define the search radius, the object region and the distance")
     parser.add_argument("--catalogue", choices=("dwarfs", "clusters"), default="dwarfs",
                         help="Local Group dwarf galaxies or Milky Way globular clusters")
+    parser.add_argument("--release", default="dr3", help="Gaia data release passed to every run (getgaia --release)")
     parser.add_argument("--exclude-bulge", action="store_true", help="skip the clusters flagged as bulge/inner disk")
     parser.add_argument("--collect-only", action="store_true", help="only rebuild the summary table from existing results")
     parser.add_argument("--threshold", type=float, default=0.9, help="membership threshold of the runs")
@@ -221,26 +232,36 @@ def main(argv=None) -> int:
         lvdb = load_lvdb(args.lvdb)
         galaxies = [(name, dist, {**lvdb_overrides(name, lvdb), **ov}) for name, dist, ov in galaxies]
         print(f"LVDB overrides applied to {sum(1 for g in galaxies if 'annulus_inner' in g[2])} systems", flush=True)
-    print(f"{len(galaxies)} galaxies, {args.jobs} concurrent jobs, output in {output_dir}", flush=True)
+    limit_blas_threads(args.jobs)
+    set_archive_slots(args.archive_slots)
+    budget = args.memory_budget or memory_budget_gb()
+    sizes = {**sizes_from(args.cache_from), **sizes_from(args.coords_from), **sizes_from(args.sizes_from)}
+    cost = lambda g: estimate_memory_gb(sizes.get(label(g[0])))  # noqa: E731
+    print(f"{len(galaxies)} galaxies, output in {output_dir}; {describe(args.jobs, budget)}; "
+          f"cone sizes known for {sum(label(g[0]) in sizes for g in galaxies)} systems", flush=True)
 
-    extra = (["--threshold", str(args.threshold)] + (["--no-sky"] if args.no_sky else [])
+    extra = (["--release", args.release, "--threshold", str(args.threshold)] + (["--no-sky"] if args.no_sky else [])
              + (["--blind"] if args.blind else []) + list(args.extra))
     if args.cache_from:
+        # One shared cache tree (<cache-from>/<label>/cache) for every batch: existing cones are reused, new
+        # downloads (another release, another cone) land there too instead of inside this batch.
         for name, _, _ in galaxies:
             source = Path(args.cache_from) / label(name) / "cache"
             target = output_dir / label(name) / "cache"
-            if source.exists() and not target.exists():
+            if not target.exists():
+                source.mkdir(parents=True, exist_ok=True)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.symlink_to(source.resolve())
     if not args.collect_only:
-        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            list(pool.map(lambda g: run_one(g[0], g[2], output_dir, args.rerun, extra, g[1]), galaxies))
+        scheduled_map(lambda g: run_one(g[0], g[2], output_dir, args.rerun, extra, g[1]), galaxies, args.jobs,
+                      cost=cost, budget_gb=budget, label=lambda g: g[0])
 
     table = collect(output_dir, galaxies, tuple(args.thresholds))
     stem = "local_group_summary" if args.catalogue == "dwarfs" else "globular_clusters_summary"
     table.to_csv(output_dir / f"{stem}.csv", index=False)
-    shown = table[["name", "distance_kpc", "status", "n_downloaded", "n_members", "significance", "pmra", "pmra_err_stat",
-                   "pmra_err_sys", "pmdec", "pmdec_err_stat", "pmdec_err_sys", "pmra_simbad", "pmdec_simbad"]]
+    shown = table.reindex(columns=["name", "distance_kpc", "status", "n_downloaded", "n_members", "significance", "pmra",
+                                   "pmra_err_stat", "pmra_err_sys", "pmdec", "pmdec_err_stat", "pmdec_err_sys",
+                                   "pmra_simbad", "pmdec_simbad"])   # reindex: a batch whose runs all failed has no results
     (output_dir / f"{stem}.md").write_text(to_markdown(shown))
     print(shown.to_string(index=False))
     return 0

@@ -12,14 +12,21 @@ can be resumed.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import logging
 import os
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Sequence
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - Windows: no machine-wide archive slots
+    fcntl = None
 
 import numpy as np
 import pandas as pd
@@ -244,6 +251,52 @@ def _gaia():
     return Gaia
 
 
+ARCHIVE_SLOTS_VAR = "GETGAIA_ARCHIVE_SLOTS"
+ARCHIVE_SLOTS_DIR_VAR = "GETGAIA_ARCHIVE_SLOTS_DIR"
+
+
+@contextlib.contextmanager
+def archive_slot(slots: Optional[int] = None, directory: str | os.PathLike | None = None, poll: float = 0.5):
+    """
+    Hold one of the machine-wide archive slots while a query runs.
+
+    The ``getgaia`` processes of a batch (one per system, each with ``workers``
+    concurrent queries) share a pool of ``GETGAIA_ARCHIVE_SLOTS`` simultaneous
+    archive queries, so that a workstation with many cores does not open a
+    hundred connections to the archive. The pool is a set of lock files in
+    ``GETGAIA_ARCHIVE_SLOTS_DIR`` (default: ``getgaia-archive-slots`` in the
+    temporary directory); a process that finds every slot taken waits. With
+    the variable unset (or on a platform without ``fcntl``) no limit applies.
+    """
+    n = int(slots if slots is not None else os.environ.get(ARCHIVE_SLOTS_VAR, "0") or 0)
+    if n <= 0 or fcntl is None:
+        yield None
+        return
+    folder = Path(directory or os.environ.get(ARCHIVE_SLOTS_DIR_VAR) or Path(tempfile.gettempdir()) / "getgaia-archive-slots")
+    folder.mkdir(parents=True, exist_ok=True)
+    handle = None
+    t0, warned = time.time(), False
+    while handle is None:
+        for index in range(n):
+            candidate = open(folder / f"slot_{index:03d}.lock", "a")
+            try:
+                fcntl.flock(candidate, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                handle = candidate
+                break
+            except OSError:
+                candidate.close()
+        if handle is None:
+            if not warned and time.time() - t0 > 60:
+                log.info("All %d archive slots are busy; waiting for one.", n)
+                warned = True
+            time.sleep(poll)
+    try:
+        yield handle
+    finally:
+        fcntl.flock(handle, fcntl.LOCK_UN)
+        handle.close()
+
+
 def login(user: Optional[str] = None, password: Optional[str] = None) -> None:
     """
     Log in to the Gaia archive (optional).
@@ -272,7 +325,8 @@ def logout() -> None:
 def run_query(query: str, retries: int = 3, wait: float = 10.0, synchronous: bool = False,
               timeout: float = 1800.0, poll: float = 5.0) -> pd.DataFrame:
     """
-    Run an ADQL query and return the result as a DataFrame.
+    Run an ADQL query and return the result as a DataFrame, holding one of
+    the machine-wide archive slots (:func:`archive_slot`) meanwhile.
 
     Asynchronous jobs (the default) have no size limit but wait in the
     archive queue, which can take minutes when the archive is busy. A job
@@ -284,6 +338,11 @@ def run_query(query: str, retries: int = 3, wait: float = 10.0, synchronous: boo
     rows); on failure it falls back to an asynchronous job. Asynchronous
     jobs are removed afterwards to free the user's quota.
     """
+    with archive_slot():
+        return _run_query(query, retries, wait, synchronous, timeout, poll)
+
+
+def _run_query(query: str, retries: int, wait: float, synchronous: bool, timeout: float, poll: float) -> pd.DataFrame:
     Gaia = _gaia()
     last_error: Exception | None = None
     if synchronous:

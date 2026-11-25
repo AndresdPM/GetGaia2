@@ -84,3 +84,39 @@ def test_plan_units_groups_consecutive_pixels_up_to_max_rows():
 def test_build_query_pagination_clause():
     query = build_query(DR3, ConeRegion(0, 0, 1), ranges=[(10, 20)], top=500, order=True)
     assert query.startswith("SELECT TOP 500 ") and query.endswith("ORDER BY source_id")
+
+
+def test_archive_slot_bounds_the_concurrent_queries(tmp_path):
+    import threading
+    import time
+
+    from getgaia.archive import archive_slot
+
+    active, peak, lock = 0, 0, threading.Lock()
+
+    def query():
+        nonlocal active, peak
+        with archive_slot(slots=2, directory=tmp_path, poll=0.01) as held:
+            assert held is not None
+            with lock:
+                active += 1
+                peak = max(peak, active)
+            time.sleep(0.05)
+            with lock:
+                active -= 1
+
+    threads = [threading.Thread(target=query) for _ in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert peak == 2
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["slot_000.lock", "slot_001.lock"]
+
+
+def test_archive_slot_is_a_no_op_without_the_variable(monkeypatch):
+    from getgaia.archive import ARCHIVE_SLOTS_VAR, archive_slot
+
+    monkeypatch.delenv(ARCHIVE_SLOTS_VAR, raising=False)
+    with archive_slot() as held:
+        assert held is None
