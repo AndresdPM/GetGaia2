@@ -9,6 +9,6 @@ config = PipelineConfig(
 )
 result = run(config)
 print(f"{result.summary['n_members']} members; "
-      f"pmra = {result.summary['pmra_systemic']:.4f} +- {result.summary['pmra_systemic_error']:.4f}, "
-      f"pmdec = {result.summary['pmdec_systemic']:.4f} +- {result.summary['pmdec_systemic_error']:.4f}")
+      f"pmra = {result.summary['pmra_systemic']:.4f} +- {result.summary['pmra_systemic_error_statistical']:.4f}, "
+      f"pmdec = {result.summary['pmdec_systemic']:.4f} +- {result.summary['pmdec_systemic_error_statistical']:.4f}")
 print(result.members[["source_id", "ra", "dec", "pmra", "pmdec", "membership_prob"]].head())

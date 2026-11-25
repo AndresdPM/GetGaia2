@@ -75,7 +75,7 @@ def proper_motion_candidates(table: pd.DataFrame, search_radius: float, field_ra
 
     Returns a list of dictionaries with keys ``pmra``, ``pmdec``,
     ``pmra_error``, ``pmdec_error``, ``parallax``, ``significance``,
-    ``half_radius``, ``aperture``, ``n_stars``; empty when nothing reaches
+    ``half_radius``, ``aperture_radius``, ``n_stars``; empty when nothing reaches
     the threshold.
     """
     from scipy.ndimage import gaussian_filter, maximum_filter
@@ -85,7 +85,7 @@ def proper_motion_candidates(table: pd.DataFrame, search_radius: float, field_ra
     era = table["pmra_error"].to_numpy(dtype=float)
     edec = table["pmdec_error"].to_numpy(dtype=float)
     err = np.sqrt(floor ** 2 + 0.5 * (era ** 2 + edec ** 2))
-    r = table["r"].to_numpy(dtype=float) if "r" in table else np.hypot(table["x"].to_numpy(dtype=float),
+    r = table["separation"].to_numpy(dtype=float) if "separation" in table else np.hypot(table["x"].to_numpy(dtype=float),
                                                                           table["y"].to_numpy(dtype=float))
     ok = (np.isfinite(pmra) & np.isfinite(pmdec) & np.isfinite(err) & (np.abs(pmra) < pm_max)
           & (np.abs(pmdec) < pm_max))
@@ -176,7 +176,7 @@ def proper_motion_candidates(table: pd.DataFrame, search_radius: float, field_ra
         half_radius = float(grid[int(np.argmax(excess >= 0.5 * excess[k]))]) if excess[k] > 0 else float(radius)
         out.append(dict(pmra=centre[0], pmdec=centre[1], pmra_error=pm_err[0], pmdec_error=pm_err[1],
                         parallax=float(np.nanmedian(plx)) if np.isfinite(plx).any() else 0.0,
-                        significance=sig, half_radius=half_radius, aperture=float(radius), n_stars=n_near))
+                        significance=sig, half_radius=half_radius, aperture_radius=float(radius), n_stars=n_near))
         if len(out) >= n_max:
             break
     return out
@@ -226,7 +226,7 @@ def estimate_distance(table: pd.DataFrame, pm: tuple[float, float], search_radiu
     plx = table["parallax"].to_numpy(dtype=float)
     eplx = table["parallax_error"].to_numpy(dtype=float)
     gmag = table["phot_g_mean_mag"].to_numpy(dtype=float) if "phot_g_mean_mag" in table else np.full(len(table), np.nan)
-    r = table["r"].to_numpy(dtype=float) if "r" in table else np.hypot(table["x"].to_numpy(dtype=float),
+    r = table["separation"].to_numpy(dtype=float) if "separation" in table else np.hypot(table["x"].to_numpy(dtype=float),
                                                                           table["y"].to_numpy(dtype=float))
     radius = min(max(radius, 0.1), search_radius) if radius else search_radius
     comp = (np.isfinite(pmra) & np.isfinite(pmdec) & (np.abs(pmra - pm[0]) < window + 2 * era)
@@ -234,7 +234,8 @@ def estimate_distance(table: pd.DataFrame, pm: tuple[float, float], search_radiu
     inner = comp & (r <= radius)
     outer = comp & (r > search_radius) & (r <= field_radius)
     f = np.pi * radius ** 2 / (np.pi * (field_radius ** 2 - search_radius ** 2))
-    out = {"radius": float(radius), "n_inner": int(inner.sum()), "n_field_expected": float(f * outer.sum())}
+    out = {"aperture_radius": float(radius), "n_in_aperture": int(inner.sum()),
+           "n_field_in_aperture_expected": float(f * outer.sum())}
     # Parallax: excess-weighted mean over bins.
     ok = np.isfinite(plx)
     edges = np.arange(-2.0, 5.0 + 1e-6, 0.05)
@@ -247,7 +248,7 @@ def estimate_distance(table: pd.DataFrame, pm: tuple[float, float], search_radiu
         mean = float((excess * centres).sum() / total)
         var = (h_in + f * f * h_out) * (centres - mean) ** 2
         err = float(np.sqrt(var.sum()) / total)
-        out.update(parallax=mean, parallax_error=err)
+        out.update(parallax_excess=mean, parallax_excess_error=err)
         if mean > min_parallax and err > 0 and mean / err >= min_parallax_snr:
             out.update(method="parallax", distance_kpc=float(1.0 / mean))
             return out
@@ -264,7 +265,7 @@ def estimate_distance(table: pd.DataFrame, pm: tuple[float, float], search_radiu
         k = int(onset[0])
         tip = float(edges[k])
         n_tip = float(excess[k:k + int(round(1.5 / bin_width))].sum())
-        out.update(trgb_g=tip, n_tip=n_tip)
+        out.update(trgb_gmag=tip, n_tip_stars=n_tip)
         if n_tip >= min_tip_stars:
             out.update(method="trgb", distance_kpc=float(10.0 ** ((tip - trgb_abs_mag + 5.0) / 5.0) / 1000.0))
             return out
@@ -373,18 +374,18 @@ class Regions:
     def to_dict(self) -> dict:
         out = {
             "field_radius": self.field_radius,
-            "annulus_inner_radius": self.inner_radius,
+            "object_boundary_radius": self.inner_radius,
             "area_total": self.area_total,
             "area_object": self.area_object,
             "area_field": self.area_field,
             "n_preselected": self.n_preselected,
             "preliminary_object_fraction": self.object_fraction,
-            "shape_source": self.source,
-            "passes": self.passes,
-            "light_outside": self.light_outside_final,
+            "preliminary_profile_source": self.source,
+            "n_passes": self.passes,
+            "profile_light_in_annulus": self.light_outside_final,
         }
         if self.profile is not None:
-            out.update({f"preliminary_{k}": v for k, v in self.profile.to_dict().items()})
+            out.update({f"preliminary_profile_{k}": v for k, v in self.profile.to_dict().items()})
         return out
 
 

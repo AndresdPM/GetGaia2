@@ -1,0 +1,224 @@
+\section{Outputs}\label{sec:outputs}
+
+\subsection{Files}\label{sec:files}
+
+Everything is written to \code{<output-dir>/<label>/}, where the label is the name with spaces and slashes replaced by underscores.
+
+\begin{keys}
+\code{<label>_catalogue.csv} & Every downloaded star, with the columns of Sect.~\ref{sec:cols}: corrected astrometry and photometry, quality flags, velocities, tangent-plane and elliptical coordinates, the likelihood ratio and probability of each term, the membership probability and the member flag. \\
+\code{<label>_members.csv} & The rows of the catalog flagged as members, same columns. \\
+\code{<label>_summary.json} & The summary of Sect.~\ref{sec:json}: systemic motion with errors and covariance matrices, structural parameters, detection test, finder, regions, quasars, velocities and the full configuration. \\
+\code{<label>_selection.png} & Six panels: members (top, colored by probability) and rejected stars (bottom) in the CMD, the PM plane and the sky. The red cross is the systemic PM, the solid ellipse the fitted half-light ellipse, the dashed one the object/field boundary; orange points are probable members that fail the screening. \\
+\code{<label>_diagnostics.png} & Probability histogram, parallax and PMs against magnitude for the members, and the EM log-likelihood. \\
+\code{<label>_quasars.csv} & The corrected and screened \emph{Gaia}-CRF quasars of the quasar field (with \opt{--quasars}). \\
+\code{<label>_raw.csv}, \code{<label>_query.adql} & The raw download (the archive columns, uncorrected) and the ADQL query that produced it; a run with the same query loads the raw file instead of downloading. \\
+\code{cache/<key>/} & The downloaded pages of each distinct query (\code{unit_*.csv}) and the quasar tables (\code{quasars_*.csv}); an interrupted download resumes from them. \\
+\code{<label>.log} & The log of the run, with the results block of Sect.~\ref{sec:reading} at the end. \\
+\end{keys}
+
+\subsection{The naming scheme}\label{sec:scheme}
+
+The names of the outputs follow one scheme, so that a name says what the number is:
+
+\begin{itemize}[nosep]
+\item A measured quantity is \code{<quantity>_<what>}, with the quantities \code{pmra}, \code{pmdec}, \code{parallax} and \code{vlos}: \key{pmra_systemic} is the systemic value, \key{pmra_systemic_error_statistical}, \key{pmra_systemic_error_systematic} and \key{pmra_systemic_error_total} its three errors, \key{pmra_intrinsic_dispersion} the intrinsic dispersion of the system.
+\item The covariance matrices carry the same words: \key{systemic_covariance_statistical}, \key{systemic_covariance_systematic}, \key{systemic_covariance_total}, with the order of the components in \key{systemic_covariance_labels}. With velocities, the same names with \code{with_vlos} inserted.
+\item Descriptive statistics of the member list are \code{<quantity>_members_<statistic>}: \key{pmra_members_weighted_mean}, \key{pmra_members_median}, \key{pmra_members_std}, and so on.
+\item The spatial profile of the model is \code{profile_<parameter>}; the preliminary one, in the \key{regions} block, \code{preliminary_profile_<parameter>}.
+\item Counts are \code{n_<what>}: \key{n_members}, \key{n_members_expected}, \key{n_field_members_expected}, \key{n_vlos_fitted}.
+\item In the catalog, the probability and the log-likelihood ratio of each term are \code{membership_prob_<term>} and \code{log_likelihood_ratio_<term>} with the terms \code{astrometry}, \code{cmd}, \code{sky} and \code{vlos}.
+\end{itemize}
+
+Files written by version 2.0.0 used other names (\key{pmra_systemic_error} for the statistical error, \key{systemic_cov_total}, \key{pmra_wmean}, \key{sky_half_light_radius}, \code{prob_cmd}, and so on). \code{getgaia.load_summary}, \code{getgaia.upgrade_summary} and \code{getgaia.upgrade_catalogue} translate them to the current names (Sect.~\ref{sec:api}); the changelog lists every change.
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{The catalog columns}\label{sec:cols}
+
+The catalog holds the \emph{Gaia} columns downloaded, followed by the columns \getgaia{} adds. Three downloaded columns are \emph{modified in place}: \col{parallax} has the zero point subtracted, and \col{parallax_error}, \col{pmra_error} and \col{pmdec_error} are multiplied by the inflation factor. The listed parallax is kept in \col{parallax_raw}; the listed errors can be recovered by dividing by \col{error_inflation}. The correlation coefficients are unchanged, so the covariance matrix built from the inflated errors and the listed correlations is the inflated one.
+
+\textbf{Gaia columns} (as in \code{gaia_source}): \col{source_id}; \col{ra}, \col{ra_error}, \col{dec}, \col{dec_error}, \col{l}, \col{b}, \col{ecl_lat}; \col{parallax}, \col{parallax_error}, \col{pmra}, \col{pmra_error}, \col{pmdec}, \col{pmdec_error}; the ten correlation coefficients \col{ra_dec_corr} to \col{pmra_pmdec_corr}; \col{astrometric_params_solved}, \col{nu_eff_used_in_astrometry}, \col{pseudocolour}, \col{visibility_periods_used}, \col{astrometric_excess_noise_sig}, \col{ipd_gof_harmonic_amplitude}, \col{ruwe}; \col{phot_g_mean_mag}, \col{phot_g_mean_flux_over_error}, \col{phot_bp_mean_mag}, \col{phot_bp_mean_flux_over_error}, \col{phot_rp_mean_mag}, \col{phot_rp_mean_flux_over_error}, \col{bp_rp}, \col{phot_bp_rp_excess_factor}; \col{radial_velocity}, \col{radial_velocity_error}; \col{classprob_dsc_combmod_star}, \col{classprob_dsc_combmod_quasar}, \col{classprob_dsc_combmod_galaxy}.
+
+\textbf{Columns added by \getgaia{}}, in the order they appear:
+
+\begin{keys}
+\col{gmag}, \col{bpmag}, \col{rpmag} & The three magnitudes (aliases of \col{phot_*_mean_mag}; identical to them in DR3, where the photometry needs no correction). \\
+\col{gmag_error}, \col{bpmag_error}, \col{rpmag_error}, \col{bp_rp_error} & Magnitude errors from the flux signal-to-noise, $1.0857 / (\mathrm{flux}/\mathrm{error})$, and the color error (quadrature sum). \\
+\col{corrected_flux_excess_factor} & $C^*$ of Riello et al.\ (2021): the flux excess factor minus its expected value at the star's color. Zero on average for well-behaved sources. \\
+\col{parallax_raw} & The parallax as listed by the archive (mas). \\
+\col{parallax_zero_point} & The zero point subtracted from it (mas); 0 where the calibration does not apply. \col{parallax} = \col{parallax_raw} $-$ \col{parallax_zero_point}. \\
+\col{error_inflation} & Factor by which \col{parallax_error}, \col{pmra_error} and \col{pmdec_error} were multiplied (DR3: 1.05 for 5-parameter, 1.22 for 6-parameter solutions, 1 otherwise). \\
+\col{clean_astrometry} & Passes the astrometric screening (RUWE, IPD harmonic amplitude, visibility periods, excess noise significance, and the 5-parameter requirement if asked). \\
+\col{clean_photometry} & $|C^*|$ within the allowed scatter; false without a color. \\
+\col{clean_classification} & Not extragalactic: not a \emph{Gaia}-CRF quasar of the field and, when the DSC screening is on, below its probability threshold. \\
+\col{clean} & The three above. The model is fitted on the clean stars; a star must be clean to be flagged as member (unless \opt{--no-quality-cut}). \\
+\col{vlos}, \col{vlos_error} & Line-of-sight velocity and error (\kms{}), including the zero-point uncertainty in quadrature; NaN without a velocity. \\
+\col{vlos_source} & \code{gaia}, \code{external}, \code{combined}, or \code{none} when the star has no velocity. \\
+\col{x}, \col{y} & Tangent-plane coordinates (deg) about the target: \col{x} increases eastward, \col{y} northward. \\
+\col{separation} & Angular separation from the target (deg). \\
+\col{elliptical_radius} & Semi-major axis (deg) of the ellipse of the object profile (center, ellipticity and position angle of the regions) that passes through the star. The object/field boundary is \key{regions.object_boundary_radius} in this coordinate. \\
+\col{in_object_region} & Inside the object region (elliptical radius at or below the boundary). \\
+\col{log_likelihood_ratio_astrometry}, \col{log_likelihood_ratio_cmd}, \col{log_likelihood_ratio_sky}, \col{log_likelihood_ratio_vlos} & Natural logarithm of the likelihood ratio object over field of each term, for every star with astrometry. The velocity ratio is 0 for stars without a velocity; the column is absent when the term is off. Large positive values mean the term favors membership. \\
+\col{membership_prob_astrometry}, \col{membership_prob_cmd}, \col{membership_prob_sky}, \col{membership_prob_vlos} & Posterior membership probability that the star would have with that term alone and the global prior (the ratio of expected members to expected field stars among the fitted stars). They show which term accepts or rejects a star. \\
+\col{membership_prob} & Posterior membership probability of the full model, $P_i$ in the paper. NaN for stars without full astrometry. \\
+\col{member} & \col{membership_prob} $\ge$ threshold, and \col{clean} unless \opt{--no-quality-cut}. The member file holds these rows. \\
+\end{keys}
+
+To re-select members at another threshold without refitting, use \code{getgaia.reselect} (Sect.~\ref{sec:api}): \col{membership_prob} does not depend on the threshold.
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{The JSON summary}\label{sec:json}
+
+The summary is a flat dictionary with a few nested blocks. Numbers that are not finite are written as \code{null}. The tables below group the keys by stage.
+
+\subsubsection{Run, target and finder}
+
+\begin{keys}
+\key{getgaia_version}, \key{release}, \key{archive_table} & Package version, release name and archive table. \\
+\key{target} & Block with the resolved target: \key{name}, \key{ra}, \key{dec}, \key{pmra}, \key{pmdec}, \key{pm_error}, \key{parallax}, \key{radial_velocity}, \key{major_axis} (angular diameter from Simbad, deg), \key{pm_source} (\code{simbad}, \code{user}, \code{fallback}, \code{prompt} or null), \key{distance_kpc}, \key{distance_source} (\code{simbad}, \code{user} or null), \key{distance_n} (Simbad measurements behind the median), \key{object_type}, \key{main_id}, and \key{position_source} (\code{simbad} or \code{user}: where the coordinates came from). In blind mode everything but the position is null. \\
+\key{search_radius}, \key{field_radius} & Final search radius and cone radius (deg), after any enlargement. \\
+\key{blind}, \key{lock_dispersion} & The options of the run. \\
+\key{pm_guess}, \key{pm_guess_source} & The PM that started the model, as [pmra, pmdec], and its origin: \code{simbad}, \code{user}, \code{fallback}, \code{prompt}, \code{finder}, or null when the model started without a guess. \\
+\key{finder} & Block with the chosen candidate, or null when the finder did not run or found nothing: \key{pmra}, \key{pmdec}, \key{pmra_error}, \key{pmdec_error} (\masyr{}), \key{parallax} (median, mas), \key{significance}, \key{half_radius} (radius holding half of the excess, deg; the size guess that defines the fallback circle of the regions), \key{aperture_radius} (deg), \key{n_stars}, \key{allowed}, \key{rejected_because}, \key{v_tangential}, \key{parallax_excess} and \key{parallax_excess_error} (with a distance), \key{candidates} (the list of all candidates with the same keys), \key{chosen_index} (1-based), \key{pm_members_minus_finder} (the systemic PM of the members minus the finder's, \masyr{}) and \key{pm_members_minus_finder_sigma} (that difference in units of its error). \\
+\key{finder_consistent} & True when the members agree with the finder within $3\sigma$ or 0.1 \masyr{}; null when the finder did not run. \\
+\key{finder_threshold}, \key{detection_threshold} & The two significance thresholds of the run. \\
+\key{distance_estimate} & Block with the distance from the data in a run that found the system without a distance: \key{method} (\code{parallax} or \code{trgb}), \key{distance_kpc}, \key{parallax_excess} and \key{parallax_excess_error} (excess-weighted mean parallax of the stars at the candidate's PM, mas), \key{trgb_gmag} (onset magnitude of the giant branch) and \key{n_tip_stars} (excess stars in the 1.5 mag below it), \key{aperture_radius} (deg), \key{n_in_aperture} and \key{n_field_in_aperture_expected} (stars at that PM inside the aperture, and the field prediction). Null when not attempted or when neither method worked. \\
+\key{regions} & Block of Sect.~\ref{sec:json-regions}. \\
+\key{membership_threshold} & The probability threshold used for the member flag. \\
+\key{n_downloaded}, \key{n_clean}, \key{n_fitted}, \key{n_above_threshold} & Sources downloaded, passing the screening, used to train the model (after the subsampling of \opt{--max-fit-stars}), and at or above the threshold before the quality cut. \\
+\key{config} & The full configuration of the run, every field of \code{PipelineConfig} with the nested \key{membership} (\code{MembershipConfig}) and \key{quality} blocks. A run is reproducible from it. \\
+\end{keys}
+
+\subsubsection{Regions and structural parameters}\label{sec:json-regions}
+
+\begin{keys}
+\key{regions.field_radius} & Cone radius (deg). \\
+\key{regions.object_boundary_radius} & Semi-major axis (deg) of the object/field boundary. \\
+\key{regions.area_total}, \key{regions.area_object}, \key{regions.area_field} & Areas (deg$^2$) of the cone, the object region and the control annulus. After the subsampling of the fit set, the field area used by the model is scaled by the fraction kept. \\
+\key{regions.n_preselected} & Stars in the PM pre-selection of the preliminary fit. \\
+\key{regions.preliminary_object_fraction} & Fraction of the pre-selected stars that the preliminary fit assigns to the profile rather than to the uniform background. \\
+\key{regions.preliminary_profile_source} & How the shape of the regions was obtained: \code{fit} (free preliminary fit), \code{fixed-centre} (fit with the center on the target), \code{literature} (the literature shape as given), \code{finder} (the finder's circle) or \code{circle} (the default circle). \\
+\key{regions.n_passes} & 1, or 2 when the regions were redrawn from the fitted profile. \\
+\key{regions.profile_light_in_annulus} & Fraction of the final fitted profile that falls in the control annulus. \\
+\key{regions.preliminary_profile_kind}, \key{preliminary_profile_center_x}, \key{preliminary_profile_center_y}, \key{preliminary_profile_ellipticity}, \key{preliminary_profile_position_angle}, \key{preliminary_profile_scale_radius}, \key{preliminary_profile_half_light_radius}, \key{preliminary_profile_at_size_bound} & The preliminary profile: kind, center offset from the target (deg, tangent plane), ellipticity, position angle (deg from North through East), scale radius and half-light radius (deg, semi-major axis; $r_h = 1.678\,r_s$ for the exponential), and whether the fit hit its size bound. \\
+\key{profile_kind}, \key{profile_center_x}, \key{profile_center_y}, \key{profile_ellipticity}, \key{profile_position_angle}, \key{profile_scale_radius}, \key{profile_half_light_radius}, \key{profile_at_size_bound} & The final profile of the membership model, same meaning. These are the structural parameters of the paper (Table~F.1). \\
+\key{profile_source} & How the final profile was obtained: \code{fit} (preliminary fit refitted in the EM), \code{em-fit} (free fit recovered in the EM after a failed preliminary fit), or the fixed shape kept: \code{literature}, \code{fixed-centre}, \code{finder}, \code{circle}. \\
+\end{keys}
+
+\subsubsection{Members, detection test and verdict}
+
+\begin{keys}
+\key{n_members} & Members flagged (at or above the threshold and clean). \\
+\key{n_members_expected} & Expected number of members among the fitted stars, $\sum_i P_i$. \\
+\key{n_members_effective} & Effective number of members in the weighted statistics, $(\sum w)^2 / \sum w^2$ with the probabilities as weights. \\
+\key{detected} & Significance at or above the detection threshold and at least five expected members. \\
+\key{detection_significance} & Excess of the membership found in the test aperture over the field prediction, in units of its Poisson error (\paper{2.3.3}). \\
+\key{n_field_in_aperture_expected} & The field prediction of that test: the membership (sum of probabilities) the model would assign to the control-annulus stars placed in the aperture, scaled by the area ratio. \\
+\key{n_field_members_expected} & Expected number of field stars \emph{among the members}: the annulus stars that would pass the threshold in the aperture, scaled by the area ratio. \\
+\key{contamination_fraction} & \key{n_field_members_expected} over the members among the fitted stars. \\
+\key{result_class} & M, C, F or N (Sect.~\ref{sec:reading}). \\
+\key{velocity_exceeded} & With a known distance: true when the systemic PM of the members implies a tangential velocity above \opt{--max-velocity} at $3\sigma$ (the result is then not a recovery); null without a distance. \\
+\key{em_converged}, \key{em_iterations} & Whether the EM converged, and in how many iterations. \\
+\end{keys}
+
+\subsubsection{Systemic motion and error budget}\label{sec:json-motion}
+
+The systemic PM and parallax are the mean of the object component of the model, with their statistical error from the inverse Fisher information (\paper{2.3.3}, Eq.~7), their systematic error from the quasars or the release floors, and the total error as the quadrature sum. The matrices are nested lists, rows and columns in the order of \key{systemic_covariance_labels} (\code{pmra}, \code{pmdec}, \code{parallax}; units (\masyr)$^2$, mas$\cdot$\masyr{} and mas$^2$ according to the element); without the parallax term they are $2 \times 2$.
+
+\begin{keys}
+\key{pmra_systemic}, \key{pmdec_systemic}, \key{parallax_systemic} & Systemic PM (\masyr) and parallax (mas): the mean of the object Gaussian. With \opt{--quasar-correct} it is the value with the local quasar offset subtracted. \\
+\key{pmra_systemic_error_statistical} (and \code{pmdec}, \code{parallax}) & Statistical error, the square root of the diagonal of \key{systemic_covariance_statistical}. \\
+\key{pmra_systemic_error_systematic} (and the others) & Systematic error, the square root of the diagonal of \key{systemic_covariance_systematic}. \\
+\key{pmra_systemic_error_total} (and the others) & Total error, the square root of the diagonal of \key{systemic_covariance_total}. \\
+\key{pmra_intrinsic_dispersion} (and the others) & Intrinsic dispersion of the object component (\masyr{}, mas), deconvolved from the errors: the internal PM dispersion of the system, not an error of the systemic value. \\
+\key{pmra_systemic_before_quasar_correction} (and the others) & Only with \opt{--quasar-correct}: the systemic value before the offset was subtracted. \\
+\key{pmra_systemic_unconstrained} (and the others) & Only when no star passes the threshold: the (unconstrained) value of the model, kept here while \key{pmra_systemic} is null. \\
+\key{systemic_covariance_labels} & The order of the rows and columns of the three matrices. \\
+\key{systemic_covariance_statistical} & Statistical covariance $\mathbf{C}_{\rm stat}$, the inverse Fisher information of the mean. It carries the correlations between the components inherited from the individual \emph{Gaia} solutions. \\
+\key{systemic_covariance_systematic} & Systematic covariance: with quasars, the posterior covariance of the Gaussian process at the system plus the outer product of the local offset (dropped with \opt{--quasar-correct}); with the cone-mean estimator, the covariance of the offset plus the deconvolved scatter; without quasars, the diagonal of the release floors. \\
+\key{systemic_covariance_total} & $\mathbf{C}_{\rm tot}$ = statistical + systematic (Eq.~9 of the paper). The matrix to propagate into orbit integrations or comparisons with other systems. \\
+\key{systematic_error_source} & \code{quasars (gaussian process)}, \code{quasars (cone mean)} or \code{release floor}. \\
+\key{quasar_offset_subtracted} & Whether the systemic motion was corrected for the local offset. \\
+\key{error_budget_previous} & Only after \code{rebudget}: the budget keys of the original run. \\
+\end{keys}
+
+\textbf{Member statistics.} For \code{pmra}, \code{pmdec}, \code{parallax} and, when the members have velocities, \code{vlos}, the summary also holds descriptive statistics of the flagged members, weighted by their probability: \key{pmra_members_weighted_mean} and \key{pmra_members_weighted_mean_error} (inverse-variance weighted mean, with the probabilities as extra weights), \key{pmra_members_mean} and \key{pmra_members_mean_error} (weighted mean and its error from the weighted scatter and the effective number), \key{pmra_members_median} and \key{pmra_members_median_error} (weighted median; error $1.2533\,\sigma/\sqrt{N_{\rm eff}}$), and \key{pmra_members_std} (weighted standard deviation of the members, which includes their measurement errors). These are diagnostics of the member list and depend on the threshold; they are not deconvolved from the errors and do not account for the residual contamination. Use \key{pmra_systemic} as the systemic motion.
+
+\subsubsection{Line-of-sight velocity}
+
+Present when the fit used velocities (\key{n_vlos_fitted} $> 0$).
+
+\begin{keys}
+\key{vlos_systemic}, \key{vlos_systemic_error_statistical} & Systemic velocity (\kms) and its statistical error (inverse Fisher information over the stars with a velocity). Null when fewer than three members with a velocity are expected. \\
+\key{vlos_intrinsic_dispersion}, \key{vlos_intrinsic_dispersion_error} & Intrinsic velocity dispersion of the object (\kms) and its statistical error. \\
+\key{vlos_field_mean}, \key{vlos_field_dispersion} & Mean and dispersion of the field velocity distribution used. \\
+\key{n_vlos_fitted}, \key{n_vlos_members_expected} & Fitted stars with a velocity, and the sum of their probabilities. \\
+\key{vlos_systemic_error_systematic}, \key{vlos_systemic_error_total} & Zero-point uncertainty of the velocity source (0.3 \kms{} for the RVS, \opt{--rv-systematic} for a catalog, the larger of the two when both are used) and the total error. \\
+\key{vlos_members_by_source} & Members by \col{vlos_source}: \code{gaia}, \code{external}, \code{combined} and \code{none} (members without a velocity). \\
+\key{systemic_covariance_with_vlos_labels} & \code{["pmra", "pmdec", "parallax", "vlos"]}: the order of the three matrices below. \\
+\key{systemic_covariance_with_vlos_statistical}, \key{systemic_covariance_with_vlos_systematic}, \key{systemic_covariance_with_vlos_total} & The $4 \times 4$ covariance matrices of (PM, parallax, velocity). The velocity term factorizes from the astrometry, so the matrices are block diagonal: the correlation between the velocity and the astrometry is zero by construction. \\
+\end{keys}
+
+\subsubsection{Quasars}\label{sec:json-quasars}
+
+The \key{quasars} block, present with \opt{--quasars} and at least ten usable quasars, holds the measurement; the error budget built from it is at the top level (Sect.~\ref{sec:json-motion}). Components \code{pmra}, \code{pmdec} and \code{parallax} (the last one only with the parallax term), in the order of \key{covariance_labels} for the matrices.
+
+\begin{keys}
+\key{method} & \code{gaussian process} or \code{cone mean}. \\
+\key{radius} & Radius of the quasar field (deg). \\
+\key{n_quasars_used}, \key{n_quasars_total} & Quasars kept after the $5\sigma$ clipping, and in the field. \\
+\key{chi2_reduced} & Reduced $\chi^2$ of the quasar residuals with the catalog errors (above one, the errors were scaled up for the Gaussian process). \\
+\key{pmra_offset_field}, \key{pmra_offset_field_error} & Cone-mean estimator: mean astrometry of the quasars of the whole quasar field and its error (\masyr{}, mas). The offset of the reference frame averaged over the field. \\
+\key{pmra_scatter_field} & Cone-mean estimator: deconvolved scatter of the quasars, the small-scale systematics of the field. Used as model floors with \opt{--quasar-floors}. \\
+\key{pmra_offset_local}, \key{pmra_offset_local_error} & Gaussian process: posterior mean of the systematic field averaged over the footprint of the members, and its posterior error. \emph{This is the local offset of the frame at the system}, the value subtracted with \opt{--quasar-correct} and the one whose outer product enters the systematic covariance otherwise. \\
+\key{pmra_offset_local_prior_error} & Gaussian process: square root of the prior variance of the footprint average, the all-sky floor of the release averaged over the system (what the error tends to without quasars). \\
+\key{offset_field_covariance}, \key{scatter_field_covariance} & Cone-mean estimator: covariance of the field offset, and the deconvolved scatter covariance. \\
+\key{offset_local_covariance} & Gaussian process: the posterior covariance of the local offset, the systematic covariance of a corrected systemic motion. \\
+\end{keys}
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{Which systemic motion and which covariance to use}\label{sec:which}
+
+\begin{description}
+\item[The systemic motion of the system.] \key{pmra_systemic}, \key{pmdec_systemic}, \key{parallax_systemic} (and \key{vlos_systemic}), the parameters of the model. Not the member statistics (\key{_members_weighted_mean}, \key{_members_mean}, \key{_members_median}), which are diagnostics of the member list.
+\item[Relative proper motions of the members] (internal kinematics, rotation, velocity gradients). Subtract \key{pmra_systemic} and \key{pmdec_systemic} from the \col{pmra} and \col{pmdec} of the catalog. The uncertainty of that zero point is \key{systemic_covariance_statistical} (or its diagonal, \key{pmra_systemic_error_statistical}). The systematic errors of the reference frame are, to first order, a shift common to every star of the field, which cancels in the differences; only the small-scale term of the angular covariance (0.25 deg scale, about 0.016 \masyr{} in DR3) survives as a correlated noise floor for gradients over separations larger than that scale. The quasar offset must not be subtracted from the relative motions: the catalog astrometry is never corrected. With \opt{--quasar-correct}, use \key{pmra_systemic_before_quasar_correction} as the zero point of the catalog motions.
+\item[Absolute motion of the system] (orbits, comparison with other systems or with the literature). \key{pmra_systemic} with \key{systemic_covariance_total}, or the total errors. With velocities, \key{systemic_covariance_with_vlos_total} in the order of \key{systemic_covariance_with_vlos_labels}. The reference frame is that of the release; the quasar offset is in the error, or removed with \opt{--quasar-correct}.
+\item[Intrinsic dispersion of the system.] \key{pmra_intrinsic_dispersion}, \key{pmdec_intrinsic_dispersion} (\masyr{}), \key{vlos_intrinsic_dispersion} (\kms), deconvolved from the measurement errors. At a distance $D$ in kpc, 1 \masyr{} is $4.74\,D$ \kms{}.
+\item[Structural parameters.] \key{profile_half_light_radius}, \key{profile_ellipticity}, \key{profile_position_angle}, \key{profile_center_x}, \key{profile_center_y}, provided \key{profile_source} is \code{fit} or \code{em-fit} (a fixed shape was kept otherwise).
+\item[Member list.] \code{<label>_members.csv}; or \col{membership_prob} of the catalog with another threshold through \code{reselect}. Stars with \col{membership_prob} above the threshold but \col{member} false failed the quality screening.
+\end{description}
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{Reading the result}\label{sec:reading}
+
+The log ends with a block like the one below (NGC 5466, the blind run of \paper{4.1} with quasars and velocities; the numbers are those of the paper, the labels those of the current version):
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+------------------------------ RESULTS -------------------------------
+Members: 3205 (4757 above the threshold, 3245.9 expected among the fitted stars)
+Detection significance: 1050.7 (7 stars predicted by the field in the object volume)
+      pmra (model) = -5.347 +- 0.004 (stat) +- 0.022 (sys)   intrinsic dispersion 0.030
+     pmdec (model) = -0.818 +- 0.003 (stat) +- 0.016 (sys)   intrinsic dispersion 0.024
+  parallax (model) = 0.061 +- 0.003 (stat) +- 0.022 (sys)   intrinsic dispersion 0.022
+      vlos (model) = 108.11 +- 0.50 (stat) +- 0.30 (sys) km/s   intrinsic dispersion 0.94 +- 0.69   (30.0 expected members with a velocity of 439; field -16 +- 40)
+   quasars: 1729/1729 used; field offsets pmra -0.0176 +- 0.0089 (scatter 0.0434), pmdec +0.0038 +- 0.0075 (scatter 0.0457), parallax +0.0106 +- 0.0082 (scatter 0.0376)
+      pmra (members) weighted mean -5.338 +- 0.002; mean -5.39 +- 0.02; median -5.37 +- 0.02
+     pmdec (members) weighted mean -0.815 +- 0.002; mean -0.86 +- 0.01; median -0.83 +- 0.02
+  parallax (members) weighted mean 0.059 +- 0.002; mean 0.05 +- 0.01; median 0.06 +- 0.01
+      vlos (members) weighted mean 108.1 +- 0.4; mean 108.8 +- 0.7; median 108.8 +- 0.8
+   profile: centre offset (-0.0011, -0.0004) deg, ellipticity 0.090, PA 106.3 deg, half-light radius 0.0603 deg
+   regions: object ellipse semi-major 0.279 deg (0.23 deg^2), field annulus 6.84 deg^2
+----------------------------------------------------------------------
+\end{lstlisting}
+
+The first line counts the members flagged, the stars above the threshold before the quality cut, and the expected members among the fitted stars. Each ``(model)'' line is the systemic value with its statistical and systematic errors and the intrinsic dispersion; the ``(members)'' lines are the member statistics. The quasar line gives the cone-mean offsets and scatter; the systematic errors of the ``(model)'' lines come from the Gaussian process.
+
+The detection test does not trust the probabilities (\paper{2.3.3}). A significance below 3 means that the object component has settled on field stars rather than on a real population: the members are reported as unreliable. Moderate values (3 to 5) deserve caution in fields with strong gradients, since the test assumes the same field population inside and outside the object region. The verdict:
+
+\begin{description}[nosep]
+\item[M] members isolated: detected at the detection threshold, consistent with the finder when one ran, and with an expected contamination below \opt{--max-contamination}.
+\item[C] contaminated: detected, but the field is expected to contribute more than that fraction of the member list. The systemic motion may be biased; the member list needs care.
+\item[F] only the finder saw the system: no detection, or a membership inconsistent with the finder, or a final PM that fails the velocity bound. Quote the finder's PM (\key{finder}), not the model's.
+\item[N] nothing: no detection and no finder candidate (a blind run without a candidate is N whatever the model finds).
+\end{description}
+
+Three other flags deserve a look: \key{profile_at_size_bound} (the profile hit its upper size bound, which happens when the object region fills the cone), \key{velocity_exceeded}, and \key{quasars.chi2_reduced} well above one (the quasar errors were rescaled).

@@ -22,6 +22,7 @@ __version__ = "2.0.0"
 from .releases import GaiaRelease, get_release, register_release, RELEASES
 from .pipeline import PipelineConfig, PipelineResult, reselect, run
 from .membership import MembershipConfig, MembershipModel, MembershipResult
+from .names import load_summary, upgrade_catalogue, upgrade_summary
 
 __all__ = [
     "GaiaRelease",
@@ -35,5 +36,8 @@ __all__ = [
     "MembershipConfig",
     "MembershipModel",
     "MembershipResult",
+    "load_summary",
+    "upgrade_catalogue",
+    "upgrade_summary",
     "__version__",
 ]

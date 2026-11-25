@@ -23,10 +23,10 @@ def test_round_to_error():
 def test_weighted_statistics(catalogue):
     members = catalogue[catalogue["is_object"]]
     stats = weighted_statistics(members, ["pmra", "pmdec"])
-    assert abs(stats["pmra_wmean"] - 0.4) < 0.01
-    assert stats["pmra_wmean_error"] < stats["pmra_mean_error"] < stats["pmra_std"]
-    assert abs(stats["pmdec_median"] + 0.4) < 0.02
-    assert stats["n_effective"] == len(members)
+    assert abs(stats["pmra_members_weighted_mean"] - 0.4) < 0.01
+    assert stats["pmra_members_weighted_mean_error"] < stats["pmra_members_mean_error"] < stats["pmra_members_std"]
+    assert abs(stats["pmdec_members_median"] + 0.4) < 0.02
+    assert stats["n_members_effective"] == len(members)
 
 
 def test_summary_and_plots(catalogue, tmp_path):
@@ -47,7 +47,7 @@ def test_summary_and_plots(catalogue, tmp_path):
 
 def test_target_without_simbad():
     target = resolve_target("Foo", ra=10.0, dec=-20.0, pmra=1.0, pmdec=2.0, use_simbad=False)
-    assert target.source == "user" and target.pm_known
+    assert target.position_source == "user" and target.pm_known
     search, field = default_radii(target)
     assert search == 0.5 and np.isclose(field, 1.5)
     assert default_radii(Target("x", 0, 0, major_axis=0.45), None, None)[0] == 0.9

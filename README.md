@@ -78,7 +78,7 @@ Everything goes to `./<name>/`:
 
 | File | Content |
 | --- | --- |
-| `<name>_catalogue.csv` | every downloaded star: corrected astrometry and photometry, quality flags, tangent-plane and elliptical coordinates, the probability of each term (`prob_astrometry`, `prob_cmd`, `prob_sky`, `prob_rv`), the total `membership_prob` and the `member` flag |
+| `<name>_catalogue.csv` | every downloaded star: corrected astrometry and photometry, quality flags, tangent-plane and elliptical coordinates, the probability of each term (`membership_prob_astrometry`, `membership_prob_cmd`, `membership_prob_sky`, `membership_prob_vlos`), the total `membership_prob` and the `member` flag |
 | `<name>_members.csv` | the members only |
 | `<name>_summary.json` | the systemic proper motion, parallax and velocity with their statistical, systematic and total errors and covariance matrices, the structural parameters, the detection test, the quasar analysis and the full configuration |
 | `<name>_selection.png`, `<name>_diagnostics.png` | the figures below and the diagnostics of the fit |
@@ -102,13 +102,13 @@ The keys of the summary that matter most:
 | Key | Meaning |
 | --- | --- |
 | `pmra_systemic`, `pmdec_systemic`, `parallax_systemic`, `vlos_systemic` | systemic motion of the members (mas/yr, mas, km/s) |
-| `*_systemic_error`, `*_systemic_error_systematic`, `*_systemic_error_total` | statistical, systematic and total errors |
-| `systemic_cov_total` | 3x3 covariance matrix of the systemic proper motion and parallax (use it in orbit integrations) |
+| `*_systemic_error_statistical`, `*_systemic_error_systematic`, `*_systemic_error_total` | statistical, systematic and total errors |
+| `systemic_covariance_total` | covariance matrix of the systemic proper motion and parallax, in the order of `systemic_covariance_labels` (use it in orbit integrations) |
 | `n_members`, `n_field_members_expected` | members above the threshold and how many of them the field is expected to contribute |
 | `detection_significance`, `result_class` | the field-based detection test and its verdict (below) |
-| `sky_half_light_radius`, `sky_ellipticity`, `sky_position_angle` | fitted structural parameters (deg) |
+| `profile_half_light_radius`, `profile_ellipticity`, `profile_position_angle` | fitted structural parameters (deg) |
 | `quasars` | local offset of the reference frame and the systematic covariance it leaves |
-| `pm_guess_source`, `shape_source`, `sky_source` | where the starting proper motion and the profile came from |
+| `pm_guess_source`, `profile_source` | where the starting proper motion and the profile came from |
 
 ### Reading the result
 

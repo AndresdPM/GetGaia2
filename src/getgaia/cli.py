@@ -68,8 +68,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-contamination", type=float, default=0.10,
                         help="expected contamination fraction of the member list above which the result is reported as "
                              "contaminated (class C) rather than recovered (default 0.10)")
-    regions.add_argument("--no-pm-peak", action="store_true",
-                         help="without a proper-motion guess, do not start from the proper-motion excess of the inner region")
+    regions.add_argument("--no-finder", "--no-pm-peak", dest="no_finder", action="store_true",
+                         help="without a proper-motion guess, do not run the finder (the proper-motion excess of the inner "
+                              "region over the field); the model then starts from the median motion of the search region")
     regions.add_argument("--pm-tolerance", type=float, default=1.0,
                          help="pre-selection tolerance around the systemic proper motion [mas/yr]")
     regions.add_argument("--annulus-contrast", type=float, default=0.1,
@@ -200,7 +201,7 @@ def config_from_args(args: argparse.Namespace) -> PipelineConfig:
         parallax_range=tuple(args.parallax_range), max_pm_error=args.max_pm_error,
         max_parallax_error=args.max_parallax_error, max_rows=args.max_rows, workers=args.workers,
         resume=not args.no_resume, archive_login=args.login,
-        preselect=not args.no_preselect, pm_peak=not args.no_pm_peak, finder_threshold=args.finder_threshold, detection_threshold=args.detection_threshold, max_velocity=args.max_velocity, max_contamination=args.max_contamination, ask_pm=not args.no_ask, lock_dispersion=args.lock_dispersion, blind=args.blind, pm_fallback=tuple(args.pm_fallback) if args.pm_fallback else None, pm_tolerance=args.pm_tolerance,
+        preselect=not args.no_preselect, run_finder=not args.no_finder, finder_threshold=args.finder_threshold, detection_threshold=args.detection_threshold, max_velocity=args.max_velocity, max_contamination=args.max_contamination, ask_pm=not args.no_ask, lock_dispersion=args.lock_dispersion, blind=args.blind, pm_fallback=tuple(args.pm_fallback) if args.pm_fallback else None, pm_tolerance=args.pm_tolerance,
         annulus_contrast=args.annulus_contrast, annulus_inner=args.annulus_inner, iterate_regions=not args.no_iterate_regions,
         max_fit_stars=args.max_fit_stars, min_annulus_stars=args.min_annulus_stars, max_field_radius=args.max_field_radius, max_object_fraction=args.max_object_fraction,
         half_light_radius=args.half_light_radius, ellipticity=args.ellipticity, position_angle=args.position_angle,

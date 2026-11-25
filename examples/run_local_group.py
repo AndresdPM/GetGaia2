@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from getgaia import reselect
+from getgaia import reselect, upgrade_summary
 
 sys.path.insert(0, str(Path(__file__).parent))
 from local_group_catalogue import LOCAL_GROUP  # noqa: E402
@@ -89,26 +89,26 @@ def collect(output_dir: Path, galaxies: list, thresholds: tuple[float, ...] = ()
             row["status"] = "no result"
             rows.append(row)
             continue
-        s = json.loads(path.read_text())
+        s = upgrade_summary(json.loads(path.read_text()))
         q = s.get("quasars", {})
         regions = s.get("regions", {})
         row.update({
             "status": "ok", "main_id": s["target"].get("main_id"),
             "ra": s["target"]["ra"], "dec": s["target"]["dec"],
             "search_radius": s["search_radius"], "field_radius": s["field_radius"],
-            "annulus_inner": regions.get("annulus_inner_radius"), "shape_source": regions.get("shape_source"),
-            "sky_source": s.get("sky_source"),
-            "profile_at_bound": regions.get("preliminary_at_size_bound"),
+            "annulus_inner": regions.get("object_boundary_radius"), "shape_source": regions.get("preliminary_profile_source"),
+            "sky_source": s.get("profile_source"),
+            "profile_at_bound": regions.get("preliminary_profile_at_size_bound"),
             "n_downloaded": s["n_downloaded"], "n_clean": s["n_clean"], "n_members": s["n_members"],
             "n_members_expected": s["n_members_expected"],
-            "pmra": s["pmra_systemic"], "pmra_err_stat": s["pmra_systemic_error"],
+            "pmra": s["pmra_systemic"], "pmra_err_stat": s["pmra_systemic_error_statistical"],
             "pmra_err_sys": s.get("pmra_systemic_error_systematic"), "pmra_err_total": s.get("pmra_systemic_error_total"),
-            "pmdec": s["pmdec_systemic"], "pmdec_err_stat": s["pmdec_systemic_error"],
+            "pmdec": s["pmdec_systemic"], "pmdec_err_stat": s["pmdec_systemic_error_statistical"],
             "pmdec_err_sys": s.get("pmdec_systemic_error_systematic"), "pmdec_err_total": s.get("pmdec_systemic_error_total"),
-            "parallax": s.get("parallax_systemic"), "parallax_err_stat": s.get("parallax_systemic_error"),
+            "parallax": s.get("parallax_systemic"), "parallax_err_stat": s.get("parallax_systemic_error_statistical"),
             "parallax_err_total": s.get("parallax_systemic_error_total"),
-            "pm_dispersion_ra": s.get("pmra_dispersion"), "pm_dispersion_dec": s.get("pmdec_dispersion"),
-            "significance": s.get("detection_significance"), "n_field_lookalike": s.get("n_field_expected"),
+            "pm_dispersion_ra": s.get("pmra_intrinsic_dispersion"), "pm_dispersion_dec": s.get("pmdec_intrinsic_dispersion"),
+            "significance": s.get("detection_significance"), "n_field_lookalike": s.get("n_field_in_aperture_expected"),
             "n_field_members_expected": s.get("n_field_members_expected"),
             "pmra_simbad": s["target"].get("pmra"), "pmdec_simbad": s["target"].get("pmdec"),
             "pm_guess_source": s.get("pm_guess_source"), "result_class": s.get("result_class"),
@@ -119,19 +119,19 @@ def collect(output_dir: Path, galaxies: list, thresholds: tuple[float, ...] = ()
             "distance_estimate": (s.get("distance_estimate") or {}).get("distance_kpc"),
             "distance_method": (s.get("distance_estimate") or {}).get("method"),
             "n_quasars": q.get("n_quasars_used"), "quasar_radius": q.get("radius"), "quasar_chi2": q.get("chi2_reduced"),
-            "quasar_offset_pmra": q.get("pmra_local_offset", q.get("pmra_offset")),
-            "quasar_offset_pmdec": q.get("pmdec_local_offset", q.get("pmdec_offset")),
-            "quasar_offset_pmra_err": q.get("pmra_local_offset_error", q.get("pmra_offset_error")),
-            "quasar_offset_pmdec_err": q.get("pmdec_local_offset_error", q.get("pmdec_offset_error")),
-            "quasar_prior_floor": q.get("pmra_prior_floor"), "systematics_source": s.get("systematics_source"),
-            "radial_velocity": s.get("radial_velocity_wmean"), "converged": s.get("converged"),
-            "vlos": s.get("vlos_systemic"), "vlos_err_stat": s.get("vlos_systemic_error"),
-            "vlos_err_total": s.get("vlos_systemic_error_total"), "vlos_dispersion": s.get("vlos_dispersion"),
-            "n_rv_members": s.get("n_rv_members_expected"), "n_rv": s.get("n_rv"),
+            "quasar_offset_pmra": q.get("pmra_offset_local", q.get("pmra_offset_field")),
+            "quasar_offset_pmdec": q.get("pmdec_offset_local", q.get("pmdec_offset_field")),
+            "quasar_offset_pmra_err": q.get("pmra_offset_local_error", q.get("pmra_offset_field_error")),
+            "quasar_offset_pmdec_err": q.get("pmdec_offset_local_error", q.get("pmdec_offset_field_error")),
+            "quasar_prior_floor": q.get("pmra_offset_local_prior_error"), "systematics_source": s.get("systematic_error_source"),
+            "radial_velocity": s.get("vlos_members_weighted_mean"), "converged": s.get("em_converged"),
+            "vlos": s.get("vlos_systemic"), "vlos_err_stat": s.get("vlos_systemic_error_statistical"),
+            "vlos_err_total": s.get("vlos_systemic_error_total"), "vlos_dispersion": s.get("vlos_intrinsic_dispersion"),
+            "n_rv_members": s.get("n_vlos_members_expected"), "n_rv": s.get("n_vlos_fitted"),
         })
         # Full covariance of the systemic PM (statistical, and total with the quasar systematics).
         for kind in ("statistical", "total"):
-            cov = s.get(f"systemic_cov_{kind}")
+            cov = s.get(f"systemic_covariance_{kind}")
             if cov is not None:
                 cov = np.asarray(cov, dtype=float)
                 row[f"pm_cov_{kind}_00"], row[f"pm_cov_{kind}_01"], row[f"pm_cov_{kind}_11"] = cov[0, 0], cov[0, 1], cov[1, 1]

@@ -97,7 +97,7 @@ def test_define_regions_falls_back_when_the_fit_fails(monkeypatch):
     assert abs(regions.profile.half_light_radius - 0.05) < 1e-6
     assert regions.profile.x0 == 0.0 and regions.profile.y0 == 0.0 and not regions.profile.at_bound
     assert regions.inner_radius >= 0.15
-    assert regions.to_dict()["shape_source"] == "literature"
+    assert regions.to_dict()["preliminary_profile_source"] == "literature"
 
     circle = define_regions(table, 1.0, None, fallback_radius=0.15)
     assert circle.source == "circle" and abs(circle.profile.half_light_radius - 0.15) < 1e-6

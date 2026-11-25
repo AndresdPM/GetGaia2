@@ -42,7 +42,7 @@ def test_quasar_systematics_recover_offset_and_clip_outliers():
     assert np.all(np.diagonal(result.systematic_cov) >= np.diagonal(result.offset_cov))
     assert 0.5 < result.chi2_reduced < 1.5
     summary = result.to_dict()
-    assert "pmra_systematic" in summary and len(summary["systematic_cov"]) == 3
+    assert "pmra_offset_field" in summary and len(summary["offset_field_covariance"]) == 3
 
     two_d = estimate_quasar_systematics(quasars, use_parallax=False)
     assert two_d.labels == ["pmra", "pmdec"] and two_d.systematic_cov.shape == (2, 2)
@@ -81,4 +81,4 @@ def test_systematic_field_recovers_local_offset():
     assert np.all(np.diagonal(cov) >= np.diagonal(result.local_cov))
     assert np.allclose(result.systematic_covariance(corrected=True), result.local_cov)
     summary = result.to_dict()
-    assert summary["method"] == "gaussian process" and "pmra_local_offset" in summary
+    assert summary["method"] == "gaussian process" and "pmra_offset_local" in summary

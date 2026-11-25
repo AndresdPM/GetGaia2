@@ -192,7 +192,7 @@ def attach_radial_velocities(table: pd.DataFrame, catalog: Optional[pd.DataFrame
     has_gaia = np.isfinite(v_gaia) & np.isfinite(e_gaia)
     e_gaia = np.hypot(e_gaia, gaia_systematic)
     vlos, verr = np.where(has_gaia, v_gaia, np.nan), np.where(has_gaia, e_gaia, np.nan)
-    source = np.array(np.where(has_gaia, "gaia", ""), dtype=object)
+    source = np.array(np.where(has_gaia, "gaia", "none"), dtype=object)
     if catalog is not None:
         ext = match_catalog(table, catalog, columns, match_radius, epoch)
         v_ext = ext["vlos"].to_numpy(dtype=float)

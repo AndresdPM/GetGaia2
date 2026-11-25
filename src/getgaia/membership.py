@@ -263,26 +263,28 @@ class MembershipResult:
         out = {
             "n_members": int(self.member.sum()),
             "n_members_expected": float(self.n_members_expected),
-            "n_field_expected": float(self.n_field_expected),
+            "n_field_in_aperture_expected": float(self.n_field_expected),
             "n_field_members_expected": float(self.n_field_members_expected),
             "detection_significance": float(self.significance),
-            "converged": bool(self.converged),
-            "n_iter": int(self.n_iter),
+            "em_converged": bool(self.converged),
+            "em_iterations": int(self.n_iter),
         }
         for i, name in enumerate(self.labels):
             out[f"{name}_systemic"] = float(self.object_mean[i])
-            out[f"{name}_systemic_error"] = float(self.object_mean_error[i])
-            out[f"{name}_dispersion"] = float(self.object_dispersion[i])
+            out[f"{name}_systemic_error_statistical"] = float(self.object_mean_error[i])
+            out[f"{name}_intrinsic_dispersion"] = float(self.object_dispersion[i])
         if self.sky is not None:
-            out.update({f"sky_{k}": (float(v) if not isinstance(v, str) else v)
-                        for k, v in self.sky.to_dict().items()})
-            out["sky_source"] = self.sky_source
+            out.update({f"profile_{k}": v for k, v in self.sky.to_dict().items()})
+            out["profile_source"] = self.sky_source
         if self.n_rv > 0:
-            out.update({"vlos_systemic": float(self.rv_systemic), "vlos_systemic_error": float(self.rv_systemic_error),
-                        "vlos_dispersion": float(self.rv_dispersion), "vlos_dispersion_error": float(self.rv_dispersion_error),
+            out.update({"vlos_systemic": float(self.rv_systemic),
+                        "vlos_systemic_error_statistical": float(self.rv_systemic_error),
+                        "vlos_intrinsic_dispersion": float(self.rv_dispersion),
+                        "vlos_intrinsic_dispersion_error": float(self.rv_dispersion_error),
                         "vlos_field_mean": float(self.rv_field_mean),
-                        "vlos_field_sigma": float(self.rv_field_sigma), "n_rv": int(self.n_rv),
-                        "n_rv_members_expected": float(self.n_rv_members_expected)})
+                        "vlos_field_dispersion": float(self.rv_field_sigma),
+                        "n_vlos_fitted": int(self.n_rv),
+                        "n_vlos_members_expected": float(self.n_rv_members_expected)})
         return out
 
 

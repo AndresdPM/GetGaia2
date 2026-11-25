@@ -1,0 +1,117 @@
+\section{Index of options}\label{apx:options}
+
+Command-line options in alphabetical order, with the section of this manual that describes them.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{4.6cm}l@{}}
+\toprule \textbf{Option} & \textbf{Field} & \textbf{Section} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\opt{--annulus-contrast} & \cfg{annulus_contrast} & \ref{sec:opt-regions} \\
+\opt{--annulus-inner} & \cfg{annulus_inner} & \ref{sec:opt-regions} \\
+\opt{--blind} & \cfg{blind} & \ref{sec:opt-target} \\
+\opt{--dec} & \cfg{dec} & \ref{sec:opt-target} \\
+\opt{--detection-threshold} & \cfg{detection_threshold} & \ref{sec:opt-model} \\
+\opt{--distance} & \cfg{distance_kpc} & \ref{sec:opt-target} \\
+\opt{--ellipticity} & \cfg{ellipticity} & \ref{sec:opt-regions} \\
+\opt{--field-components} & \cfg{membership.field_components} & \ref{sec:opt-model} \\
+\opt{--field-from-all} & \cfg{membership.field_from_region} & \ref{sec:opt-model} \\
+\opt{--field-radius} & \cfg{field_radius} & \ref{sec:opt-target} \\
+\opt{--finder-threshold} & \cfg{finder_threshold} & \ref{sec:opt-finder} \\
+\opt{--flux-excess-sigma} & \cfg{quality.flux_excess_sigma} & \ref{sec:opt-quality} \\
+\opt{--half-light-radius} & \cfg{half_light_radius} & \ref{sec:opt-regions} \\
+\opt{--interactive} & \cfg{interactive} & \ref{sec:opt-output} \\
+\opt{--lock-dispersion} & \cfg{lock_dispersion} & \ref{sec:opt-finder} \\
+\opt{--login} & \cfg{archive_login} & \ref{sec:opt-download} \\
+\opt{--max-contamination} & \cfg{max_contamination} & \ref{sec:opt-model} \\
+\opt{--max-dispersion} & \cfg{membership.max_object_dispersion} & \ref{sec:opt-model} \\
+\opt{--max-excess-noise-sig} & \cfg{quality.astrometric_excess_noise_sig_max} & \ref{sec:opt-quality} \\
+\opt{--max-extragalactic-prob} & \cfg{quality.extragalactic_prob_max} & \ref{sec:opt-quality} \\
+\opt{--max-field-radius} & \cfg{max_field_radius} & \ref{sec:opt-regions} \\
+\opt{--max-fit-stars} & \cfg{max_fit_stars} & \ref{sec:opt-regions} \\
+\opt{--max-gmag} & \cfg{max_gmag} & \ref{sec:opt-download} \\
+\opt{--max-ipd-amplitude} & \cfg{quality.ipd_gof_harmonic_amplitude_max} & \ref{sec:opt-quality} \\
+\opt{--max-iter} & \cfg{membership.max_iter} & \ref{sec:opt-model} \\
+\opt{--max-object-fraction} & \cfg{max_object_fraction} & \ref{sec:opt-regions} \\
+\opt{--max-parallax-error} & \cfg{max_parallax_error} & \ref{sec:opt-download} \\
+\opt{--max-pm-error} & \cfg{max_pm_error} & \ref{sec:opt-download} \\
+\opt{--max-rows} & \cfg{max_rows} & \ref{sec:opt-download} \\
+\opt{--max-ruwe} & \cfg{quality.ruwe_max} & \ref{sec:opt-quality} \\
+\opt{--max-scale-fraction} & \cfg{membership.max_scale_fraction} & \ref{sec:opt-model} \\
+\opt{--max-velocity} & \cfg{max_velocity} & \ref{sec:opt-finder} \\
+\opt{--min-annulus-stars} & \cfg{min_annulus_stars} & \ref{sec:opt-regions} \\
+\opt{--min-gmag} & \cfg{min_gmag} & \ref{sec:opt-download} \\
+\opt{--min-visibility-periods} & \cfg{quality.visibility_periods_min} & \ref{sec:opt-quality} \\
+\opt{--name} & \cfg{name} & \ref{sec:opt-target} \\
+\opt{--no-ask} & \cfg{ask_pm} & \ref{sec:opt-target} \\
+\opt{--no-cmd} & \cfg{membership.use_cmd} & \ref{sec:opt-model} \\
+\opt{--no-extragalactic-component} & \cfg{membership.extragalactic_component} & \ref{sec:opt-model} \\
+\opt{--no-inflate-errors} & \cfg{inflate_errors} & \ref{sec:opt-quality} \\
+\opt{--no-iterate-regions} & \cfg{iterate_regions} & \ref{sec:opt-regions} \\
+\opt{--no-parallax} & \cfg{membership.use_parallax} & \ref{sec:opt-model} \\
+\opt{--no-plots} & \cfg{plots} & \ref{sec:opt-output} \\
+\opt{--no-finder} & \cfg{run_finder} & \ref{sec:opt-finder} \\
+\opt{--no-preselect} & \cfg{preselect} & \ref{sec:opt-regions} \\
+\opt{--no-quality-cut} & \cfg{quality_cut} & \ref{sec:opt-quality} \\
+\opt{--no-quasar-flag} & \cfg{flag_quasars} & \ref{sec:opt-quasars} \\
+\opt{--no-resume} & \cfg{resume} & \ref{sec:opt-download} \\
+\opt{--no-rv} & \cfg{use_rv} & \ref{sec:opt-rv} \\
+\opt{--no-simbad} & \cfg{use_simbad} & \ref{sec:opt-target} \\
+\opt{--no-sky} & \cfg{membership.use_sky} & \ref{sec:opt-model} \\
+\opt{--no-systematics} & \cfg{membership.use_systematics} & \ref{sec:opt-model} \\
+\opt{--no-zero-point} & \cfg{parallax_zero_point} & \ref{sec:opt-quality} \\
+\opt{--output-dir} & \cfg{output_dir} & \ref{sec:opt-output} \\
+\opt{--parallax} & \cfg{parallax} & \ref{sec:opt-target} \\
+\opt{--parallax-range} & \cfg{parallax_range} & \ref{sec:opt-download} \\
+\opt{--parallax-systematic} & \cfg{membership.systematics} & \ref{sec:opt-model} \\
+\opt{--pm-fallback} & \cfg{pm_fallback} & \ref{sec:opt-target} \\
+\opt{--pm-halfwidth} & \cfg{pm_halfwidth} & \ref{sec:opt-download} \\
+\opt{--pm-prior} & \cfg{membership.pm_prior_sigma} & \ref{sec:opt-model} \\
+\opt{--pm-systematic} & \cfg{membership.systematics} & \ref{sec:opt-model} \\
+\opt{--pm-tolerance} & \cfg{pm_tolerance} & \ref{sec:opt-regions} \\
+\opt{--pmdec} & \cfg{pmdec} & \ref{sec:opt-target} \\
+\opt{--pmra} & \cfg{pmra} & \ref{sec:opt-target} \\
+\opt{--position-angle} & \cfg{position_angle} & \ref{sec:opt-regions} \\
+\opt{--quasar-cone-only} & \cfg{quasar_radius} & \ref{sec:opt-quasars} \\
+\opt{--quasar-correct} & \cfg{quasar_correct} & \ref{sec:opt-quasars} \\
+\opt{--quasar-floors} & \cfg{quasar_floors} & \ref{sec:opt-quasars} \\
+\opt{--quasar-radius} & \cfg{quasar_radius} & \ref{sec:opt-quasars} \\
+\opt{--quasars} & \cfg{quasars} & \ref{sec:opt-quasars} \\
+\opt{--ra} & \cfg{ra} & \ref{sec:opt-target} \\
+\opt{--release} & \cfg{release} & \ref{sec:opt-download} \\
+\opt{--require-5p} & \cfg{require_5p} & \ref{sec:opt-quality} \\
+\opt{--rv-catalog} & \cfg{rv_catalog} & \ref{sec:opt-rv} \\
+\opt{--rv-columns} & \cfg{rv_columns} & \ref{sec:opt-rv} \\
+\opt{--rv-epoch} & \cfg{rv_epoch} & \ref{sec:opt-rv} \\
+\opt{--rv-match-radius} & \cfg{rv_match_radius} & \ref{sec:opt-rv} \\
+\opt{--rv-prefer} & \cfg{rv_prefer} & \ref{sec:opt-rv} \\
+\opt{--rv-systematic} & \cfg{rv_systematic} & \ref{sec:opt-rv} \\
+\opt{--search-radius} & \cfg{search_radius} & \ref{sec:opt-target} \\
+\opt{--sigma-v-max} & \cfg{sigma_v_max} & \ref{sec:opt-target} \\
+\opt{--sky-profile} & \cfg{membership.sky_profile} & \ref{sec:opt-model} \\
+\opt{--threshold} & \cfg{membership.membership_threshold} & \ref{sec:opt-model} \\
+\opt{--verbose} & --- & \ref{sec:opt-output} \\
+\opt{--workers} & \cfg{workers} & \ref{sec:opt-download} \\
+\end{longtable}
+
+\section{Index of summary keys}\label{apx:keys}
+
+Top-level keys of \code{<label>_summary.json} and the section that describes them. The nested blocks (\key{target}, \key{finder}, \key{distance_estimate}, \key{regions}, \key{quasars}, \key{config}) are described in Sects.~\ref{sec:json} to \ref{sec:json-quasars}.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{8cm}l@{}}
+\toprule \textbf{Key} & \textbf{Section} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\key{getgaia_version}, \key{release}, \key{archive_table}, \key{config} & \ref{sec:json} \\
+\key{target}, \key{search_radius}, \key{field_radius}, \key{blind}, \key{lock_dispersion} & \ref{sec:json} \\
+\key{pm_guess}, \key{pm_guess_source} & \ref{sec:json} \\
+\key{finder}, \key{finder_consistent}, \key{finder_threshold}, \key{detection_threshold} & \ref{sec:json} \\
+\key{distance_estimate} & \ref{sec:json} \\
+\key{regions}, \key{profile_*}, \key{profile_source} & \ref{sec:json-regions} \\
+\key{membership_threshold}, \key{n_downloaded}, \key{n_clean}, \key{n_fitted}, \key{n_above_threshold} & \ref{sec:json} \\
+\key{n_members}, \key{n_members_expected}, \key{n_members_effective} & \ref{sec:json} \\
+\key{detected}, \key{detection_significance}, \key{n_field_in_aperture_expected}, \key{n_field_members_expected}, \key{contamination_fraction}, \key{result_class}, \key{velocity_exceeded}, \key{em_converged}, \key{em_iterations} & \ref{sec:json} \\
+\key{*_systemic}, \key{*_systemic_error_statistical}, \key{*_systemic_error_systematic}, \key{*_systemic_error_total}, \key{*_intrinsic_dispersion}, \key{*_systemic_before_quasar_correction}, \key{*_systemic_unconstrained} & \ref{sec:json-motion} \\
+\key{systemic_covariance_labels}, \key{systemic_covariance_statistical}, \key{systemic_covariance_systematic}, \key{systemic_covariance_total}, \key{systematic_error_source}, \key{quasar_offset_subtracted}, \key{error_budget_previous} & \ref{sec:json-motion} \\
+\key{*_members_weighted_mean}, \key{*_members_weighted_mean_error}, \key{*_members_mean}, \key{*_members_mean_error}, \key{*_members_median}, \key{*_members_median_error}, \key{*_members_std} & \ref{sec:json-motion} \\
+\key{vlos_systemic}, \key{vlos_systemic_error_statistical}, \key{vlos_intrinsic_dispersion}, \key{vlos_intrinsic_dispersion_error}, \key{vlos_field_mean}, \key{vlos_field_dispersion}, \key{n_vlos_fitted}, \key{n_vlos_members_expected} & \ref{sec:json-motion} \\
+\key{vlos_systemic_error_systematic}, \key{vlos_systemic_error_total}, \key{vlos_members_by_source}, \key{systemic_covariance_with_vlos_labels}, \key{systemic_covariance_with_vlos_statistical}, \key{systemic_covariance_with_vlos_systematic}, \key{systemic_covariance_with_vlos_total} & \ref{sec:json-motion} \\
+\key{quasars} & \ref{sec:json-quasars} \\
+\end{longtable}

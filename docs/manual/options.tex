@@ -1,0 +1,195 @@
+\section{Options by stage}\label{sec:options}
+
+Each table lists the command-line option, the field of \code{PipelineConfig} (or of \code{MembershipConfig}, marked M) with its default in parentheses, and the effect. Boolean options of the form \opt{--no-x} turn off a step that is on by default (the field is then \cfg{x} with default true).
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{Target resolution}\label{sec:opt-target}
+
+\paper{2.1.1}. The target gives the center of the cone and, in an informed run, the starting values of the model.
+
+\begin{options}
+\opt{--name} & \cfg{name} & Object name, resolved with Simbad unless \opt{--no-simbad}. Also the label of the output directory and files. Required. \\
+\opt{--ra}, \opt{--dec} & \cfg{ra}, \cfg{dec} (none) & Central coordinates in degrees. They override Simbad, or supply the position when Simbad does not know the object (then \opt{--no-simbad} is needed too). \\
+\opt{--pmra}, \opt{--pmdec} & \cfg{pmra}, \cfg{pmdec} (none) & Systemic PM guess. It defines the PM box sent to the archive (\opt{--pm-halfwidth}), the pre-selection of the preliminary profile fit (\opt{--pm-tolerance}), the initial object component of the model and the center of its PM prior (\opt{--pm-prior}). With a guess the finder does not run. The summary records its origin in \key{pm_guess_source} (\code{user}, \code{simbad}, \code{fallback}, \code{prompt} or \code{finder}). \\
+\opt{--parallax} & \cfg{parallax} (none) & Initial systemic parallax of the object component. \\
+\opt{--distance} & \cfg{distance_kpc} (none) & Distance in kpc. It caps the intrinsic PM dispersion of the object at $\sigma_{v,\max}/(4.74\,D)$ (never below 0.005 \masyr), lets the finder reject candidates whose PM implies a tangential velocity above \opt{--max-velocity} or whose parallax is incompatible with the distance, and triggers the same velocity test on the final members (\key{velocity_exceeded}). Without it, an informed run takes the median distance listed by Simbad (\key{target.distance_source} = \code{simbad}), and a blind run estimates one from the data (\key{distance_estimate}). \\
+\opt{--sigma-v-max} & \cfg{sigma_v_max} (30) & Largest plausible internal velocity dispersion, in \kms{}, behind the dispersion cap above and the cap of the velocity term. \\
+\opt{--search-radius} & \cfg{search_radius} (none) & Radius expected to contain the system, in degrees. Default: twice the angular diameter listed by Simbad (at least 0.1 deg), or 0.5 deg when the size is unknown. The finder compares apertures of 0.1 to 1 times this radius with the field beyond it; the preliminary profile starts with a scale of 0.3 times it; the fallback circle has the smaller of 0.15 deg and this radius. \\
+\opt{--field-radius} & \cfg{field_radius} (none) & Radius of the downloaded cone. Default: three times the search radius. When given, the cone is never enlarged (Sect.~\ref{sec:opt-regions}). \\
+\opt{--no-simbad} & \cfg{use_simbad} (true) & Do not query Simbad; coordinates must then be given. \\
+\opt{--blind} & \cfg{blind} (false) & Use only the position (and optionally the distance): no PM, parallax, size, structural parameters or distance from Simbad or the user. The search radius grows from 0.5 to \cfg{blind_max_search_radius} (1 deg; Python only) while the finder sees nothing or while the excess extends to half the search radius. A blind run without a finder candidate is reported as class N whatever the model finds. \\
+\opt{--pm-fallback} & \cfg{pm_fallback} (none) & PM guess used only when Simbad lists none (for example from a compilation); \key{pm_guess_source} = \code{fallback}. \\
+\opt{--no-ask} & \cfg{ask_pm} (true) & Never ask on the terminal, neither for a PM guess when Simbad lists none nor to choose among several finder candidates (the strongest allowed one is taken). \\
+\end{options}
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{Download}\label{sec:opt-download}
+
+\paper{2.1.1} and App.~G. The cone is covered with HEALPix pixels and fetched as \code{source_id} intervals of at most \opt{--max-rows} sources, through the synchronous interface in pages ordered by \code{source_id}, concurrently and cached. The columns downloaded are listed in Sect.~\ref{sec:cols}.
+
+\begin{options}
+\opt{--release} & \cfg{release} (\code{dr3}) & \emph{Gaia} release: \code{dr3} (fully calibrated) or \code{dr4} (table and epoch pre-registered; its calibrations are skipped with a warning until they are filled in \code{getgaia.releases}). \\
+\opt{--min-gmag}, \opt{--max-gmag} & \cfg{min_gmag} (none), \cfg{max_gmag} (21) & $G$ magnitude range sent to the archive. The faint limit also applies to the quasar query. \\
+\opt{--pm-halfwidth} & \cfg{pm_halfwidth} (5) & Half-width of the PM box around the systemic guess, in \masyr{}, applied on the server when a PM is known; a value of 0 or less disables it. The model is fitted inside the same box, so it must be wide enough to hold the field population. \\
+\opt{--parallax-range} & \cfg{parallax_range} ($-5$, 2) & Parallax interval in mas sent to the archive. \\
+\opt{--max-pm-error}, \opt{--max-parallax-error} & \cfg{max_pm_error}, \cfg{max_parallax_error} (none) & Optional caps on the listed errors, applied on the server. \\
+\opt{--max-rows} & \cfg{max_rows} (20\,000) & Rows per page and target size of the \code{source_id} intervals. \\
+\opt{--workers} & \cfg{workers} (4) & Concurrent archive queries of this run. All the \getgaia{} processes of a machine share at most \code{GETGAIA_ARCHIVE_SLOTS} queries when that variable is set. \\
+\opt{--no-resume} & \cfg{resume} (true) & Ignore the cached slices and the cached raw catalog; download again. \\
+\opt{--login} & \cfg{archive_login} (false) & Log in to the archive (credentials from \code{GAIA_USER} and \code{GAIA_PASSWORD}, or a prompt). Anonymous access is enough for the default settings. \\
+\end{options}
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{Calibration corrections and quality screening}\label{sec:opt-quality}
+
+\paper{2.1.2}. The corrections of the release are applied to every downloaded source and to the quasars; the screening flags the sources whose astrometry, photometry or classification is unreliable. The model is always fitted on the clean sources with full astrometry, probabilities are evaluated for every source with full astrometry, and the \col{member} flag additionally requires the source to be clean.
+
+For DR3 the corrections are: the parallax zero point of Lindegren et al.\ (2021b), subtracted (\col{parallax_raw} keeps the listed value, \col{parallax_zero_point} the value subtracted; sources outside the validity range of the calibration keep their listed parallax and a zero point of 0); the error inflation of Fabricius et al.\ (2021), a factor 1.05 for five-parameter and 1.22 for six-parameter solutions multiplying the parallax and PM errors (\col{error_inflation}); the corrected flux excess $C^*$ of Riello et al.\ (2021, their Eq.~6) in \col{corrected_flux_excess_factor}. The screening (Lindegren et al.\ 2021a; Fabricius et al.\ 2021; Riello et al.\ 2021) is in the table.
+
+\begin{options}
+\opt{--no-zero-point} & \cfg{parallax_zero_point} (true) & Do not subtract the parallax zero point. \\
+\opt{--no-inflate-errors} & \cfg{inflate_errors} (true) & Do not inflate the astrometric errors. \\
+\opt{--no-quality-cut} & \cfg{quality_cut} (true) & Flag as members the stars above the threshold whether or not they pass the screening. The fit still uses the clean stars only. \\
+\opt{--require-5p} & \cfg{require_5p} (false) & Only five-parameter solutions (\col{astrometric_params_solved} = 31) are clean. \\
+\opt{--max-ruwe} & \cfg{quality.ruwe_max} (1.4) & Astrometric screening: \col{ruwe} at most this. \\
+\opt{--max-excess-noise-sig} & \cfg{quality.astrometric_excess_noise_sig_max} (2) & Astrometric screening: \col{astrometric_excess_noise_sig} at most this. \\
+\opt{--max-ipd-amplitude} & \cfg{quality.ipd_gof_harmonic_amplitude_max} (0.2) & Astrometric screening: \col{ipd_gof_harmonic_amplitude} at most this (blends). \\
+\opt{--min-visibility-periods} & \cfg{quality.visibility_periods_min} (9) & Astrometric screening: \col{visibility_periods_used} at least this. \\
+\opt{--flux-excess-sigma} & \cfg{quality.flux_excess_sigma} (3) & Photometric screening: $|C^*|$ within this many times its expected scatter at the star's $G$ (Riello et al.\ 2021, Eq.~18). Sources without a color fail. \\
+\opt{--max-extragalactic-prob} & \cfg{quality.extragalactic_prob_max} (off) & Classification screening: flag sources whose DSC-Combmod probability of being a quasar plus a galaxy reaches this value. Off by default: DSC-Combmod uses the astrometry and labels most faint members of distant systems as quasars. \\
+\end{options}
+
+The \emph{Gaia}-CRF quasars of the field are also removed from the clean sample (Sect.~\ref{sec:opt-quasars}); \col{clean_classification} is false for them.
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{Background quasars}\label{sec:opt-quasars}
+
+\paper{2.1.3} and 2.3.3. Two separate uses. First, the \emph{Gaia}-CRF3 quasars of the cone (\code{gaiadr3.qso_candidates} with \code{gaia_crf_source}) are flagged and excluded from the fit and from the member list, because their astrometry is that of a distant stellar system and they are the main contaminant of sparse, distant targets; they keep a probability in the catalog. Second, with \opt{--quasars}, the quasars within \opt{--quasar-radius} of the target measure the local systematic error of the reference frame, which enters the error budget of the systemic motion.
+
+The measurement has two estimators, both reported in the \key{quasars} block of the summary (Sect.~\ref{sec:json-quasars}). The \emph{cone mean} fits all the quasars of the quasar field with one Gaussian by extreme deconvolution, with $5\sigma$ clipping: its mean is the frame offset over the field (\key{pmra_offset_field}) and its deconvolved covariance the small-scale scatter (\key{pmra_scatter_field}). The \emph{Gaussian process} (the default when the release has an angular covariance function) treats the systematic error as a random field with the angular covariance of the release (Eq.~8 of the paper) and interpolates the quasars to the footprint of the members, weighted as in the systemic-motion estimator: the posterior mean is the local offset at the system (\key{pmra_offset_local}) and the posterior covariance the systematic uncertainty the quasars leave (\key{offset_local_covariance}); without quasars near the system it tends to the all-sky floor. If the quasar residuals exceed their errors, the errors are scaled up before the final solution.
+
+By default the systemic motion is \emph{not} corrected for the offset: the systematic covariance added to the statistical one is the posterior covariance plus the outer product of the local offset, so that the total error covers the expected squared error of the uncorrected value (Eq.~9 of the paper). With fewer than ten usable quasars, or without \opt{--quasars}, the systematic term is the diagonal of the release floors (0.034 \masyr{} per PM component and 0.028 mas for DR3; \key{systematic_error_source} = \code{release floor}).
+
+\begin{options}
+\opt{--no-quasar-flag} & \cfg{flag_quasars} (true) & Do not download the \emph{Gaia}-CRF quasars of the field and do not exclude them from the fit. \\
+\opt{--quasars} & \cfg{quasars} (false) & Measure the local systematics on the quasars and add them to the error budget. The screened quasar table is written to \code{<label>_quasars.csv}. \\
+\opt{--quasar-radius} & \cfg{quasar_radius} (3) & Radius of the quasar field in degrees, never smaller than the field radius. Three degrees hold about a thousand \emph{Gaia}-CRF3 quasars, enough for an offset to about 0.01 \masyr{}. \\
+\opt{--quasar-cone-only} & \cfg{quasar_radius} = none & Use the cone-mean estimator alone, on the quasars of the downloaded cone: the systematic term is then the uncertainty of the offset plus the deconvolved scatter. \\
+\opt{--quasar-correct} & \cfg{quasar_correct} (false) & Subtract the local offset from the systemic motion. \key{pmra_systemic} (and the other components) is then the corrected value, the value before the correction is kept as \key{pmra_systemic_before_quasar_correction}, \key{quasar_offset_subtracted} is true, and the outer-product term is dropped from the systematic covariance. The star-by-star astrometry of the catalog is never corrected. \\
+\opt{--quasar-floors} & \cfg{quasar_floors} (false) & Use the deconvolved quasar scatter as the systematic floors of the membership model (Sect.~\ref{sec:opt-model}) instead of the release defaults. \\
+\end{options}
+
+The error budget of a finished run can be recomputed with another quasar radius or with the correction, without refitting the model: \code{getgaia.pipeline.rebudget(run_dir, quasar_radius=3.0, correct=False)} (Sect.~\ref{sec:api}).
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{Finding the system}\label{sec:opt-finder}
+
+\paper{2.2}. The finder runs when there is no PM guess (no Simbad PM, no \opt{--pmra}, no fallback, nothing entered at the prompt) or in blind mode. The stars within an aperture around the target are mapped in the PM plane, in cells of 0.25 \masyr{}, each as a Gaussian kernel of width $\sqrt{0.35^2 + \sigma_\mu^2}$ \masyr{}; the same map of the stars beyond the search radius, scaled by the ratio of the areas, is subtracted, and the difference divided by its Poisson error is the significance of the excess in each cell. The aperture grows from a tenth of the search radius to the whole of it in eight steps. Every local maximum above \opt{--finder-threshold} is a candidate; candidates closer than 1.5 \masyr{} are the same system seen at different scales and only the strongest is kept, up to five, ranked by significance. For each candidate the PM is an iterative weighted mean of the stars at the excess (weighted by the fraction of the excess in their cell, which removes the field, and by their inverse squared errors), the parallax the median of the same stars, and the \emph{half radius} the radius that holds half of the excess counts, which serves as the size guess. The significance is a ranking statistic, not a detection; the detection test of the model decides afterwards.
+
+With a distance (given, or from Simbad), a candidate whose PM implies a tangential velocity above \opt{--max-velocity} at 3$\sigma$, or whose excess parallax exceeds $1/D$ by more than $3\sigma + 0.05$ mas, is rejected (\key{allowed} false, \key{rejected_because}). If several candidates remain, the code asks which to take (unless \opt{--no-ask}: the strongest). The chosen candidate becomes the PM guess (\key{pm_guess_source} = \code{finder}), its parallax the initial parallax, and its half radius the size guess: a circle of that radius is the fallback shape of the regions, and a preliminary profile fit more than twice larger or smaller than it is rejected. When no cell reaches the threshold the run proceeds without a guess, and in blind mode its result is class N.
+
+\textbf{Distance from the data.} In a run that found the system itself without a distance, the distance is estimated from the stars at the PM of the candidate: the excess-weighted mean parallax of the stars inside the half radius over those of the field, when it exceeds 0.05 mas at $5\sigma$; otherwise the onset of the giant branch in the luminosity function of the excess, taken as the tip at $M_G = -3.5$ (no extinction correction), with at least 20 stars in the next 1.5 mag. The result (\key{distance_estimate}, \key{method} = \code{parallax} or \code{trgb}) caps the intrinsic dispersion as a literature distance would. When neither works the dispersion keeps its default cap.
+
+After the fit the systemic PM of the members is compared with the finder's: they are consistent when they agree within $3\sigma$ or 0.1 \masyr{} (\key{finder_consistent}; the difference and its $\chi$ are stored in the \key{finder} block). An inconsistent membership is not a recovery (class F), and the finder value is the one to quote.
+
+\begin{options}
+\opt{--no-finder} & \cfg{run_finder} (true) & Do not run the finder when no PM guess is known; the preliminary profile fit then uses all stars and the model starts from the median PM of the search region. (\opt{--no-pm-peak} is accepted as an alias.) \\
+\opt{--finder-threshold} & \cfg{finder_threshold} (3) & Significance of the PM excess needed for a candidate. \\
+\opt{--max-velocity} & \cfg{max_velocity} (1000) & Tangential velocity in \kms{} above which a candidate (and, after the fit, the final membership) is rejected at the known distance. \\
+\opt{--lock-dispersion} & \cfg{lock_dispersion} (none) & Two-stage fit from a finder candidate: first with the intrinsic dispersion capped at this value in \masyr{} to lock on the system, then released and refitted from that solution (its PM, parallax and regions). If the second stage loses the detection, the first is kept. \\
+\end{options}
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{Object and field regions}\label{sec:opt-regions}
+
+\paper{2.3.1}. The cone is split into the \emph{object region}, an ellipse around the target, and the \emph{field annulus}, the rest of the cone, where the field models are learned. The split follows from a preliminary profile fit in three steps.
+
+\textbf{Step 1: the preliminary profile.} An elliptical exponential (or Plummer) profile plus a uniform background is fitted to the positions of the stars whose PM lies within \opt{--pm-tolerance} (plus three times their error) of the guess, up to 30\,000 of them. Literature values of the half-light radius, ellipticity and position angle, when given, are the starting point and the reference of the validation. A fit is rejected when the profile reaches its size bound, when the target falls outside the fitted half-light ellipse, when the fitted center lies more than one literature half-light radius from the target (without a literature shape: more than the fitted half-light radius or 0.15 deg), or when the fitted size differs from the literature value by more than a factor of three. A rejected fit is repeated with the center fixed on the target; if that fails too, the literature shape is used as it is. In blind mode, or when there is no literature shape and the finder ran, the finder's half radius as a circle plays the role of the literature shape, with a size tolerance of a factor of two; when neither exists, the fallback is a circle of 0.15 deg (or the search radius if smaller). The outcome is recorded in \key{regions.preliminary_profile_source}: \code{fit}, \code{fixed-centre}, \code{literature}, \code{finder} (the finder's circle) or \code{circle}.
+
+\textbf{Step 2: the regions.} The object region extends to the elliptical radius where the preliminary profile falls below \opt{--annulus-contrast} times the mean field density, bounded between 3 and 5 half-light radii and 90 per cent of the cone radius; \opt{--annulus-inner} fixes it instead. Three rules enlarge the cone (and download it again) when \opt{--field-radius} was not given: the blind growth of Sect.~\ref{sec:opt-target}; the object boundary exceeding \opt{--max-object-fraction} of the cone radius, unless the cone already holds \cfg{max_enlarge_sources} clean stars (a dense field); and a control annulus with fewer than \opt{--min-annulus-stars} clean stars. The cone doubles each time, up to \opt{--max-field-radius}.
+
+\textbf{Step 3: the final profile and the second pass.} The membership model refits the profile (Sect.~\ref{sec:opt-model}). If more than 2 per cent of the fitted profile's light falls in the control annulus and the boundary drawn from it moves by more than 10 per cent (\cfg{iterate_regions_threshold}, \cfg{iterate_regions_min_change}), the regions are redrawn from the fitted profile and the model is refitted (\key{regions.n_passes} = 2), provided the new annulus keeps at least \opt{--min-annulus-stars}. A boundary given with \opt{--annulus-inner} is a lower bound of the new one.
+
+\begin{options}
+\opt{--no-preselect} & \cfg{preselect} (true) & Fit the preliminary profile to all clean stars, without the PM pre-selection. \\
+\opt{--pm-tolerance} & \cfg{pm_tolerance} (1) & Half-width in \masyr{} of the pre-selection around the PM guess, on each axis, plus three times the star's error. \\
+\opt{--annulus-contrast} & \cfg{annulus_contrast} (0.1) & The object region ends where the preliminary profile drops below this fraction of the field density. \\
+\opt{--annulus-inner} & \cfg{annulus_inner} (none) & Semi-major axis in degrees of the object/field boundary, overriding the contrast rule. \\
+\opt{--half-light-radius}, \opt{--ellipticity}, \opt{--position-angle} & \cfg{half_light_radius}, \cfg{ellipticity}, \cfg{position_angle} (none) & Literature shape: half-light radius in degrees, ellipticity $1 - b/a$, position angle in degrees from North through East. Starting point and validation reference of the preliminary fit, and the shape used when the fit fails. The half-light radius alone is enough (ellipticity and angle default to 0). \\
+\opt{--min-annulus-stars} & \cfg{min_annulus_stars} (500) & Enlarge the cone until the control annulus holds this many clean stars. \\
+\opt{--max-field-radius} & \cfg{max_field_radius} (3) & Largest cone radius in degrees of any enlargement. \\
+\opt{--max-object-fraction} & \cfg{max_object_fraction} (0.5) & Enlarge the cone when the object boundary exceeds this fraction of the cone radius. \\
+\opt{--no-iterate-regions} & \cfg{iterate_regions} (true) & Skip the second pass. \\
+\opt{--max-fit-stars} & \cfg{max_fit_stars} (300\,000) & Stars that train the model. Above this, the control annulus is randomly subsampled (all the clean stars of the object region are kept, and at least 20\,000 annulus stars); the stars left out are evaluated afterwards like the unclean ones, and the field area is scaled by the fraction kept. \\
+--- & \cfg{max_enlarge_sources} (1\,000\,000) & Python only. A cone with this many clean stars is not enlarged by the object-fraction rule. \\
+--- & \cfg{iterate_regions_threshold} (0.02), \cfg{iterate_regions_min_change} (0.1) & Python only. Triggers of the second pass. \\
+\end{options}
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{The membership model}\label{sec:opt-model}
+
+\paper{2.3.2} and 2.3.3. Each clean star is either a member or a field star; its probability is the posterior of a two-population mixture whose likelihood is the product of up to four terms:
+
+\begin{itemize}[nosep]
+\item \textbf{Astrometry.} The object is one Gaussian in $(\mu_{\alpha*}, \mu_\delta, \varpi)$ with free mean (the systemic motion) and intrinsic covariance, convolved with the full covariance of each star (listed errors times \col{error_inflation}, the correlation coefficients, and the systematic floors added in quadrature); the field is a mixture of \opt{--field-components} free Gaussians plus, by default, one component fixed at zero motion for the quasars and galaxies of the field. Fitted by extreme deconvolution.
+\item \textbf{Color-magnitude diagram.} Object and field densities in $(G_{BP}-G_{RP}, G)$ are heteroscedastic kernel estimates on a grid of $0.01 \times 0.02$ mag, with the photometric errors plus floors of 0.02 mag (and the photometric systematics of the release) as kernel widths, evaluated leave-one-out; the object kernel is widened with Scott's rule when the members are few.
+\item \textbf{Sky position.} The object follows an elliptical exponential or Plummer profile with free center, ellipticity, position angle and scale radius, refitted at each iteration when at least 30 expected members support it and the refit passes the validation of Sect.~\ref{sec:opt-regions} (otherwise the preliminary or literature shape is kept with only its normalization free); the field is uniform.
+\item \textbf{Line-of-sight velocity.} Optional, for the stars that have one (Sect.~\ref{sec:opt-rv}).
+\end{itemize}
+
+The field models are fitted once on the stars of the control annulus and kept fixed; the expected number of field stars in the object region follows from the area ratio. A Gaussian prior of width \opt{--pm-prior} centered on the PM guess keeps the object component from drifting to an unrelated clump when the system has few members. The EM stops when the systemic astrometry changes by less than $10^{-4}$ and either the probabilities or the log-likelihood are stable, or after \opt{--max-iter} iterations.
+
+\textbf{Systemic motion and errors} (\paper{2.3.3}). The systemic PM and parallax are the mean of the object Gaussian. Their statistical covariance is the inverse Fisher information of the mean, $\mathbf{C}_{\rm stat} = [\sum_i P_i (\mathbf{V} + \mathbf{S}_i)^{-1}]^{-1}$, which weights each star by its probability and full covariance and includes the intrinsic dispersion. The systematic covariance comes from the quasars (Sect.~\ref{sec:opt-quasars}) or the release floors; the total is the sum. Section~\ref{sec:json-motion} lists the keys.
+
+\textbf{Detection test and classes.} The membership found within an aperture of \cfg{significance_radii} half-light radii of the profile (or the object region, if smaller), $\sum_i P_i$, is compared with the membership the model would assign to the stars of the control annulus if they were placed in that aperture, scaled by the area ratio. The excess in units of its Poisson error is \key{detection_significance} (the field prediction itself is \key{n_field_in_aperture_expected}); the number of annulus stars that would pass the threshold, scaled the same way, is \key{n_field_members_expected}, the expected number of field stars among the members. A result is \emph{detected} when the significance reaches \opt{--detection-threshold} and at least five members are expected. The verdict \key{result_class} is M (members isolated: detected, consistent with the finder when one ran, contamination fraction below \opt{--max-contamination}), C (detected but contaminated above that fraction), F (only the finder saw the system, or the membership disagrees with it, or the final PM fails the velocity bound) or N (nothing). A blind run without a finder candidate is N.
+
+\begin{options}
+\opt{--no-parallax} & \cfg{use_parallax} (true, M) & Two-dimensional PM likelihood, without the parallax. The matrices of the summary are then $2 \times 2$. \\
+\opt{--no-cmd} & \cfg{use_cmd} (true, M) & Disable the color-magnitude term. \\
+\opt{--no-sky} & \cfg{use_sky} (true, M) & Disable the spatial term: positions carry no information, members may lie anywhere in the cone, and the regions only define the control field. \\
+\opt{--sky-profile} & \cfg{sky_profile} (\code{exponential}, M) & \code{exponential} or \code{plummer}. \\
+\opt{--max-scale-fraction} & \cfg{max_scale_fraction} (0.15, M) & Upper bound of the profile scale radius as a fraction of the field radius; prevents the object from degenerating into a uniform population. \\
+\opt{--field-components} & \cfg{field_components} (4, M) & Free Gaussian components of the field astrometry. \\
+\opt{--field-from-all} & \cfg{field_from_region} (true, M) & Refit the field models at every EM step on all stars weighted by $1 - P$ instead of fitting them once on the control annulus. Useful when the annulus is empty or contaminated; the probabilities become over-confident. \\
+\opt{--no-extragalactic-component} & \cfg{extragalactic_component} (true, M) & Do not add the zero-motion field component. \\
+\opt{--no-systematics} & \cfg{use_systematics} (true, M) & Do not add the systematic floors to the stars' covariances. \\
+\opt{--pm-systematic}, \opt{--parallax-systematic} & \cfg{systematics} (release, M) & Explicit floors in \masyr{} and mas replacing the release defaults (DR3: 0.034, 0.034, 0.028). \\
+\opt{--max-dispersion} & \cfg{max_object_dispersion} (1, M) & Cap on the intrinsic dispersion of the object in \masyr{} when no distance is known (the distance sets it otherwise); 0 or less disables it. \\
+\opt{--pm-prior} & \cfg{pm_prior_sigma} (0.5, M) & Width in \masyr{} of the Gaussian prior on the systemic PM around the guess; 0 or less disables it. Never applied without a guess. \\
+\opt{--threshold} & \cfg{membership_threshold} (0.5, M) & Probability at or above which a star is a member. The paper uses 0.9. The threshold changes the member list, not the systemic motion; it can be re-applied offline with \code{reselect}. \\
+\opt{--max-iter} & \cfg{max_iter} (200, M) & Maximum EM iterations. \\
+\opt{--detection-threshold} & \cfg{detection_threshold} (3) & Significance of the field-based test needed for a detection. \\
+\opt{--max-contamination} & \cfg{max_contamination} (0.1) & Expected contamination fraction of the member list above which a detection is class C. \\
+--- & \cfg{extragalactic_dispersion} (0.03, M) & Python only. Dispersion floor of the zero-motion component. \\
+--- & \cfg{cmd_floor} (0.02, 0.02), \cfg{cmd_pixel} (0.01, 0.02), \cfg{cmd_adaptive} (true) (M) & Python only. Kernel floors and grid step of the CMD densities (color, magnitude), and the adaptive widening of the object kernel. \\
+--- & \cfg{min_field_dispersion} (0.2), \cfg{initial_dispersion} (0.1) (M) & Python only. Lower limit of the field components' dispersion, and the starting dispersion of the object. \\
+--- & \cfg{min_sky_members} (30), \cfg{refit_max_size_ratio} (1.5) (M) & Python only. Expected members needed to refit the profile in the EM, and the largest ratio allowed between a refitted and the literature half-light radius. \\
+--- & \cfg{significance_radii} (2.5, M) & Python only. Aperture of the detection test, in half-light radii. \\
+--- & \cfg{tol} ($10^{-4}$), \cfg{tol_loglike} ($10^{-5}$), \cfg{inner_iter} (10), \cfg{random_state} (0) (M) & Python only. Convergence tolerances, extreme-deconvolution iterations per EM step, random seed of the subsampling. \\
+\end{options}
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{Line-of-sight velocities}\label{sec:opt-rv}
+
+\paper{2.3.2} (velocity term) and 2.3.3. The \emph{Gaia} RVS velocities (\col{radial_velocity}) and, optionally, an external catalog are attached to the stars as \col{vlos}, \col{vlos_error} and \col{vlos_source}; the zero-point uncertainties (0.3 \kms{} for the RVS, \opt{--rv-systematic} for the catalog) are added in quadrature to the errors. Only a fraction of the stars has a velocity; the model marginalizes over the missing ones, so a star without a velocity gets exactly the probability it would get in a run without velocities. The object is a Gaussian in velocity (systemic velocity, intrinsic dispersion at least 0.5 \kms{} and at most \opt{--sigma-v-max}); the field is a broad Gaussian centered on the reflex of the solar motion along the line of sight with a dispersion of 100 \kms{}, refined on the RVS stars of the control annulus when at least 30 have a velocity. The systemic velocity is reported when at least three members with a velocity are expected.
+
+\begin{options}
+\opt{--no-rv} & \cfg{use_rv} (true) & Do not use velocities in the model and do not report a systemic velocity. \\
+\opt{--rv-catalog} & \cfg{rv_catalog} (none) & External velocity catalog (CSV, FITS or VOTable), matched to the \emph{Gaia} sources. \\
+\opt{--rv-columns} & \cfg{rv_columns} (\code{ra,dec,source_id,rv,rv_error}) & Column names of the catalog in the order \code{ra,dec,id,rv,err}. When the catalog has the \code{id} column the match is by \code{source_id}; otherwise by position. \\
+\opt{--rv-match-radius} & \cfg{rv_match_radius} (1) & Maximum separation in arcsec of a positional match. \\
+\opt{--rv-epoch} & \cfg{rv_epoch} (none) & Epoch in years of the catalog positions; the \emph{Gaia} positions are propagated to it with their proper motions before the match. \\
+\opt{--rv-prefer} & \cfg{rv_prefer} (\code{combine}) & Stars with both a \emph{Gaia} and an external velocity: \code{combine} (inverse-variance mean, \col{vlos_source} = \code{combined}), \code{external} or \code{gaia}. \\
+\opt{--rv-systematic} & \cfg{rv_systematic} (0) & Zero-point uncertainty in \kms{} of the external catalog. \\
+--- & \cfg{rv_field_sigma} (100), \cfg{rv_field_min_sigma} (30), \cfg{rv_field_min_stars} (30), \cfg{rv_min_dispersion} (0.5), \cfg{rv_min_members} (3) (M) & Python only. Field velocity dispersion and its refit, the floor of the intrinsic dispersion, and the expected members with a velocity needed to report a systemic velocity. \\
+\end{options}
+
+% ------------------------------------------------------------------------------------------------------
+\subsection{Output and interaction}\label{sec:opt-output}
+
+\begin{options}
+\opt{--output-dir} & \cfg{output_dir} (\code{.}) & Parent directory; the results go to \code{<output-dir>/<label>/}. \\
+\opt{--interactive} & \cfg{interactive} (false) & After the fit, choose the threshold with a slider on the CMD and PM plane, and optionally refine the members with a lasso on the CMD. Needs an interactive matplotlib backend. \\
+\opt{--no-plots} & \cfg{plots} (true) & Skip the two figures. \\
+\opt{--verbose} & --- & Debug logging. \\
+\end{options}

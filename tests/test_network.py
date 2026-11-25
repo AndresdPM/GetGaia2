@@ -29,7 +29,7 @@ def test_fornax_pipeline(tmp_path):
     config = PipelineConfig(name="Fornax dSph", output_dir=str(tmp_path), max_gmag=20.0)
     result = run(config)
     assert result.summary["n_members"] > 5000
-    assert {"prob_astrometry", "prob_cmd", "prob_sky", "membership_prob", "member"} <= set(result.table.columns)
+    assert {"membership_prob_astrometry", "membership_prob_cmd", "membership_prob_sky", "membership_prob", "member"} <= set(result.table.columns)
     assert len(result.table) == result.summary["n_downloaded"]
     # McConnachie & Venn (2020): (0.381, -0.358) mas/yr; Li et al. (2021): (0.382, -0.359).
     assert abs(result.summary["pmra_systemic"] - 0.381) < 0.03

@@ -36,7 +36,7 @@ class Target:
     distance_n: Optional[int] = None         # number of Simbad distance measurements behind the median
     object_type: Optional[str] = None
     main_id: Optional[str] = None
-    source: str = "user"
+    position_source: str = "user"       # "simbad" or "user": where the coordinates came from
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -111,7 +111,7 @@ def query_simbad(name: str, server: Optional[str] = None) -> Optional[Target]:
         distance_kpc=distance_kpc, distance_source="simbad" if distance_kpc is not None else None, distance_n=distance_n,
         object_type=str(row["otype"]) if "otype" in table.colnames else None,
         main_id=str(row["main_id"]),
-        source="simbad",
+        position_source="simbad",
     )
     return target
 

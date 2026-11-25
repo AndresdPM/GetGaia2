@@ -21,6 +21,7 @@ import pandas as pd
 
 from . import __version__
 from .archive import ConeRegion, QueryFilters, build_query, download, login, logout
+from .names import TERMS, upgrade_catalogue, upgrade_summary
 from .corrections import apply_corrections
 from .geometry import angular_separation, tangent_plane
 from .membership import MembershipConfig, MembershipModel, MembershipResult
@@ -184,7 +185,7 @@ class PipelineConfig:
     archive_login: bool = False
 
     preselect: bool = True
-    pm_peak: bool = True                        # without a PM guess, start from the PM excess of the inner region
+    run_finder: bool = True                     # without a PM guess, run the finder (PM excess of the inner region)
     pm_fallback: Optional[tuple[float, float]] = None   # PM guess used only when Simbad (or the user) gives none
     ask_pm: bool = True                         # on a terminal, ask for a guess when Simbad lists no proper motion
     blind: bool = False                         # use only the position of the target: no proper motion, parallax, size,
@@ -364,7 +365,7 @@ def prepare_catalogue(table: pd.DataFrame, config: PipelineConfig, target: Targe
                                          config.rv_prefer, external_systematic=config.rv_systematic,
                                          gaia_systematic=(release.systematics.vlos if release.systematics else 0.0))
     table["x"], table["y"] = tangent_plane(table["ra"], table["dec"], target.ra, target.dec)
-    table["r"] = angular_separation(table["ra"], table["dec"], target.ra, target.dec)
+    table["separation"] = angular_separation(table["ra"], table["dec"], target.ra, target.dec)
     return table
 
 
@@ -467,8 +468,10 @@ def reselect(table: pd.DataFrame, threshold: float, quality_cut: bool = True) ->
 
     Returns the member mask and the expected number of contaminants among
     the members (the sum of ``1 - p`` over them), with the proper-motion
-    and parallax statistics of the new selection.
+    and parallax statistics of the new selection. Catalogues written by
+    version 2.0.0 (old column names) are accepted.
     """
+    table = upgrade_catalogue(table)
     probability = np.nan_to_num(table["membership_prob"].to_numpy(dtype=float), nan=0.0)
     member = probability >= threshold
     if quality_cut and "clean" in table:
@@ -492,8 +495,8 @@ def summarise(table: pd.DataFrame, result: MembershipResult, member: np.ndarray)
     the ``membership_prob`` column (``NaN`` for stars outside the fit).
     """
     columns = ["pmra", "pmdec", "parallax"]
-    if "radial_velocity" in table and table.loc[member, "radial_velocity"].notna().any():
-        columns.append("radial_velocity")
+    if "vlos" in table and table.loc[member, "vlos"].notna().any():
+        columns.append("vlos")
     probability = np.nan_to_num(table["membership_prob"].to_numpy(dtype=float), nan=0.0)
     stats = weighted_statistics(table.loc[member], columns, weights=probability[member])
     stats["n_members"] = int(member.sum())
@@ -575,7 +578,7 @@ def run(config: PipelineConfig, verbose: bool = False) -> PipelineResult:
         shape_kwargs = dict(literature_shape=literature_shape)
         if literature_shape is None and peak_radius is not None:
             shape_kwargs = dict(literature_shape=(peak_radius, 0.0, 0.0), max_size_ratio=2.0,
-                                literature_label="pm-peak")
+                                literature_label="finder")
         regions = define_regions(fit_table, field_radius, pm_guess if config.preselect else None,
                                  profile_kind=config.membership.sky_profile, pm_tolerance=config.pm_tolerance,
                                  contrast=config.annulus_contrast, inner_radius=config.annulus_inner,
@@ -602,7 +605,7 @@ def run(config: PipelineConfig, verbose: bool = False) -> PipelineResult:
             log.info("%d Gaia-CRF quasars in the field are excluded from the fit.", is_quasar.sum())
         fit_table = table.loc[usable].reset_index(drop=True)
         peak = None
-        if pm_guess is None and config.pm_peak:
+        if pm_guess is None and config.run_finder:
             candidates = proper_motion_candidates(fit_table, search_radius, field_radius,
                                                   min_significance=config.finder_threshold)
             for c in candidates:
@@ -616,12 +619,12 @@ def run(config: PipelineConfig, verbose: bool = False) -> PipelineResult:
                     c["v_tangential"] = 4.740470 * config.distance_kpc * mu
                     plx = estimate_distance(fit_table, (c["pmra"], c["pmdec"]), search_radius, field_radius,
                                             radius=c["half_radius"], min_parallax_snr=1e9) or {}
-                    c["parallax_excess"], c["parallax_excess_error"] = plx.get("parallax"), plx.get("parallax_error")
+                    c["parallax_excess"], c["parallax_excess_error"] = plx.get("parallax_excess"), plx.get("parallax_excess_error")
                     if v_t > config.max_velocity:
                         c["allowed"], c["rejected_because"] = False, f"{c['v_tangential']:.0f} km/s at {config.distance_kpc:.0f} kpc"
-                    elif (plx.get("parallax") is not None and plx.get("parallax_error") is not None
-                          and plx["parallax"] - 1.0 / config.distance_kpc > 3.0 * plx["parallax_error"] + 0.05):
-                        c["allowed"], c["rejected_because"] = False, f"parallax {plx['parallax']:.3f} mas at {config.distance_kpc:.0f} kpc"
+                    elif (c["parallax_excess"] is not None and c["parallax_excess_error"] is not None
+                          and c["parallax_excess"] - 1.0 / config.distance_kpc > 3.0 * c["parallax_excess_error"] + 0.05):
+                        c["allowed"], c["rejected_because"] = False, f"parallax {c['parallax_excess']:.3f} mas at {config.distance_kpc:.0f} kpc"
             allowed = [c for c in candidates if c["allowed"]]
             for k, c in enumerate(candidates, start=1):
                 log.info("Candidate %d: (%.3f +- %.3f, %.3f +- %.3f) mas/yr at %.1f sigma, parallax %.3f mas, half of the "
@@ -709,10 +712,10 @@ def run(config: PipelineConfig, verbose: bool = False) -> PipelineResult:
         if distance_estimate is not None:
             distance_kpc = distance_estimate["distance_kpc"]
             log.info("Distance from the data: %.1f kpc from the %s (%s).", distance_kpc, distance_estimate["method"],
-                     "parallax %.3f +- %.3f mas" % (distance_estimate["parallax"], distance_estimate["parallax_error"])
+                     "parallax %.3f +- %.3f mas" % (distance_estimate["parallax_excess"], distance_estimate["parallax_excess_error"])
                      if distance_estimate["method"] == "parallax" else
-                     "giant branch onset at G = %.1f, %.0f stars in the next 1.5 mag" % (distance_estimate["trgb_g"],
-                                                                                      distance_estimate["n_tip"]))
+                     "giant branch onset at G = %.1f, %.0f stars in the next 1.5 mag" % (distance_estimate["trgb_gmag"],
+                                                                                      distance_estimate["n_tip_stars"]))
         else:
             log.info("Distance from the data: no significant parallax and no giant-branch tip; the dispersion keeps "
                      "its default cap.")
@@ -821,16 +824,16 @@ def run(config: PipelineConfig, verbose: bool = False) -> PipelineResult:
         probability[others] = predicted["probability"]
     # Per-term probabilities: posterior using the global prior and one term only.
     log_prior = np.log(max(result.n_members_expected, 1e-12)) - np.log(max(usable.sum() - result.n_members_expected, 1e-12))
-    for name in ("astrometry", "cmd", "sky", "rv"):
-        if getattr(result, f"log_ratio_{name}") is None:
+    for term, name in TERMS.items():
+        if getattr(result, f"log_ratio_{term}") is None:
             continue
         values = np.full(len(table), np.nan)
-        values[usable] = getattr(result, f"log_ratio_{name}")
+        values[usable] = getattr(result, f"log_ratio_{term}")
         if predicted is not None:
-            values[others] = predicted[f"log_ratio_{name}"]
-        table[f"log_ratio_{name}"] = values
+            values[others] = predicted[f"log_ratio_{term}"]
+        table[f"log_likelihood_ratio_{name}"] = values
         with np.errstate(over="ignore", invalid="ignore"):
-            table[f"prob_{name}"] = 1.0 / (1.0 + np.exp(-(log_prior + values)))
+            table[f"membership_prob_{name}"] = 1.0 / (1.0 + np.exp(-(log_prior + values)))
     table["membership_prob"] = probability
     threshold = config.membership.membership_threshold
     table["member"] = np.nan_to_num(probability, nan=0.0) >= threshold
@@ -854,15 +857,14 @@ def run(config: PipelineConfig, verbose: bool = False) -> PipelineResult:
     # the membership is suspect, and the finder value is the one to quote.
     finder_consistent = None
     if finder is not None and result.n_members_expected > 0:
-        finder["distance_estimate"] = distance_estimate
         d_ra = float(result.object_mean[0] - finder["pmra"])
         d_dec = float(result.object_mean[1] - finder["pmdec"])
         e_ra = float(np.hypot(finder["pmra_error"], result.object_mean_error[0]))
         e_dec = float(np.hypot(finder["pmdec_error"], result.object_mean_error[1]))
         chi = float(np.hypot(d_ra / max(e_ra, 1e-6), d_dec / max(e_dec, 1e-6)))
         finder_consistent = bool(chi < 3.0 or float(np.hypot(d_ra, d_dec)) < 0.1)
-        finder["members_minus_finder"] = [d_ra, d_dec]
-        finder["consistency_chi"] = chi
+        finder["pm_members_minus_finder"] = [d_ra, d_dec]
+        finder["pm_members_minus_finder_sigma"] = chi
         if not finder_consistent:
             log.warning("The systemic proper motion of the members, (%.3f, %.3f) mas/yr, differs from the finder's "
                         "(%.3f +- %.3f, %.3f +- %.3f) by (%.3f, %.3f) mas/yr (%.1f sigma): the membership may be "
@@ -876,7 +878,7 @@ def run(config: PipelineConfig, verbose: bool = False) -> PipelineResult:
     summary = {
         "getgaia_version": __version__,
         "release": release.name,
-        "table": release.table,
+        "archive_table": release.table,
         "target": target.to_dict(),
         "search_radius": search_radius,
         "pm_guess": list(pm_guess) if pm_guess is not None else None,
@@ -889,7 +891,6 @@ def run(config: PipelineConfig, verbose: bool = False) -> PipelineResult:
         "finder_threshold": config.finder_threshold,
         "detection_threshold": config.detection_threshold,
         "detected": bool(result.significance >= config.detection_threshold and result.n_members_expected >= 5),
-        "pm_peak_radius": peak_radius,
         "field_radius": field_radius,
         "regions": regions.to_dict(),
         "membership_threshold": threshold,
@@ -942,11 +943,11 @@ def run(config: PipelineConfig, verbose: bool = False) -> PipelineResult:
                                        config.rv_systematic, table))
     if member.sum() == 0:
         # The object component is then unconstrained (it sits on the prior):
-        # keep its value under *_model but do not report it as a measurement.
+        # keep its value under *_systemic_unconstrained but do not report it as a measurement.
         for name in result.labels:
-            summary[f"{name}_systemic_model"] = summary[f"{name}_systemic"]
+            summary[f"{name}_systemic_unconstrained"] = summary[f"{name}_systemic"]
             summary[f"{name}_systemic"] = float("nan")
-        log.warning("No members: the systemic motion is not a measurement (values kept under *_systemic_model).")
+        log.warning("No members: the systemic motion is not a measurement (values kept under *_systemic_unconstrained).")
 
     files = {}
     files["catalogue"] = str(config.workdir / f"{config.label}_catalogue.csv")
@@ -986,33 +987,39 @@ def error_budget(result: MembershipResult, quasars: Optional[QuasarSystematics],
     option not used), the systematic floors of the release (``fallback``,
     e.g. the all-sky covariance of the DR3 reference frame) are used as a
     diagonal systematic covariance, so that the total error never lacks a
-    systematic term; ``systematics_source`` records which was used.
+    systematic term; ``systematic_error_source`` records which was used.
+
+    With ``correct`` the reported systemic motion (``<quantity>_systemic``)
+    is the one with the quasar offset subtracted, and the value before the
+    correction is kept under ``<quantity>_systemic_before_quasar_correction``.
     """
-    out = {"systemic_cov_statistical": result.object_mean_cov.tolist()}
+    out = {"systemic_covariance_labels": list(result.labels),
+           "systemic_covariance_statistical": result.object_mean_cov.tolist()}
     if quasars is not None and quasars.labels != result.labels:
         log.warning("Quasar and membership astrometric dimensions differ; systematics not combined.")
         quasars = None
     if quasars is not None:
         systematic = quasars.systematic_covariance(corrected=correct)
         out["quasars"] = quasars.to_dict()
-        out["systematics_source"] = f"quasars ({quasars.method})"
+        out["systematic_error_source"] = f"quasars ({quasars.method})"
     elif fallback is not None:
         floors = {"pmra": fallback.pmra, "pmdec": fallback.pmdec, "parallax": fallback.parallax}
         systematic = np.diag([floors.get(name, 0.0) ** 2 for name in result.labels])
-        out["systematics_source"] = "release floor"
+        out["systematic_error_source"] = "release floor"
         log.info("Systematic term of the systemic motion taken from the release floors (%s).",
                  ", ".join(f"{k} {v:.3f}" for k, v in floors.items() if k in result.labels))
     else:
         return out
     total = result.object_mean_cov + systematic
-    out["systemic_cov_systematic"] = systematic.tolist()
-    out["systemic_cov_total"] = total.tolist()
+    out["systemic_covariance_systematic"] = systematic.tolist()
+    out["systemic_covariance_total"] = total.tolist()
     for i, name in enumerate(result.labels):
         out[f"{name}_systemic_error_systematic"] = float(np.sqrt(systematic[i, i]))
         out[f"{name}_systemic_error_total"] = float(np.sqrt(total[i, i]))
         if correct and quasars is not None:
-            out[f"{name}_systemic_corrected"] = float(result.object_mean[i] - quasars.correction[i])
-    out["quasar_offset_applied"] = bool(correct and quasars is not None)
+            out[f"{name}_systemic_before_quasar_correction"] = float(result.object_mean[i])
+            out[f"{name}_systemic"] = float(result.object_mean[i] - quasars.correction[i])
+    out["quasar_offset_subtracted"] = bool(correct and quasars is not None)
     return out
 
 
@@ -1028,13 +1035,15 @@ def velocity_budget(result: MembershipResult, summary: dict, gaia_floor: float, 
     construction and is reported as such.
     """
     sources = table.loc[table["member"], "vlos_source"].value_counts().to_dict() if "vlos_source" in table else {}
+    sources = {("none" if k in ("", None) or (isinstance(k, float) and np.isnan(k)) else str(k)): int(v)
+               for k, v in sources.items()}
     # Systematic floor: the Gaia RVS zero point when all velocities are from Gaia, the external one
     # when all are external, the larger of the two otherwise.
     floors = [gaia_floor if any(k in ("gaia", "combined") for k in sources) else 0.0,
               external_floor if any(k in ("external", "combined") for k in sources) else 0.0]
     floor = max(floors)
-    stat = np.array(summary.get("systemic_cov_statistical", np.full((3, 3), np.nan)), dtype=float)
-    total = np.array(summary.get("systemic_cov_total", stat), dtype=float)
+    stat = np.array(summary.get("systemic_covariance_statistical", np.full((3, 3), np.nan)), dtype=float)
+    total = np.array(summary.get("systemic_covariance_total", stat), dtype=float)
     d = stat.shape[0]
     stat4, total4 = np.zeros((d + 1, d + 1)), np.zeros((d + 1, d + 1))
     stat4[:d, :d], total4[:d, :d] = stat, total
@@ -1043,10 +1052,11 @@ def velocity_budget(result: MembershipResult, summary: dict, gaia_floor: float, 
     return {
         "vlos_systemic_error_systematic": float(floor),
         "vlos_systemic_error_total": float(np.sqrt(total4[d, d])),
-        "vlos_sources": {str(k): int(v) for k, v in sources.items()},
-        "systemic_labels_4d": list(result.labels) + ["vlos"],
-        "systemic_cov_statistical_4d": stat4.tolist(),
-        "systemic_cov_total_4d": total4.tolist(),
+        "vlos_members_by_source": sources,
+        "systemic_covariance_with_vlos_labels": list(result.labels) + ["vlos"],
+        "systemic_covariance_with_vlos_statistical": stat4.tolist(),
+        "systemic_covariance_with_vlos_systematic": (total4 - stat4).tolist(),
+        "systemic_covariance_with_vlos_total": total4.tolist(),
     }
 
 
@@ -1056,14 +1066,16 @@ def report(summary: dict, result: MembershipResult) -> None:
              f"Members: {summary['n_members']} ({summary['n_above_threshold']} above the threshold, "
              f"{summary['n_members_expected']:.1f} expected among the fitted stars)",
              f"Detection significance: {summary.get('detection_significance', float('nan')):.1f} "
-             f"({summary.get('n_field_expected', float('nan')):.0f} stars predicted by the field in the object volume)"]
+             f"({summary.get('n_field_in_aperture_expected', float('nan')):.0f} stars predicted by the field in the object volume)"]
     for i, name in enumerate(result.labels):
-        value, error = round_to_error(result.object_mean[i], result.object_mean_error[i])
+        systemic = summary.get(f"{name}_systemic")
+        systemic = result.object_mean[i] if systemic is None or not np.isfinite(systemic) else systemic
+        value, error = round_to_error(systemic, result.object_mean_error[i])
         line = f"{name:>10s} (model) = {value} +- {error} (stat)"
         if f"{name}_systemic_error_systematic" in summary:
             line += f" +- {summary[name + '_systemic_error_systematic']:.3f} (sys)"
-            if summary.get("quasar_offset_applied"):
-                line += f"; corrected for the quasar offset: {summary[name + '_systemic_corrected']:.4f}"
+            if summary.get("quasar_offset_subtracted"):
+                line += f" [quasar offset subtracted; before: {summary[name + '_systemic_before_quasar_correction']:.4f}]"
         lines.append(line + f"   intrinsic dispersion {result.object_dispersion[i]:.3f}")
     if result.n_rv > 0 and not np.isfinite(result.rv_systemic):
         lines.append(f"      vlos (model) = undefined ({result.n_rv_members_expected:.1f} expected members with a velocity "
@@ -1075,22 +1087,23 @@ def report(summary: dict, result: MembershipResult) -> None:
                      f"of {result.n_rv}; field {result.rv_field_mean:.0f} +- {result.rv_field_sigma:.0f})")
     if "quasars" in summary:
         q = summary["quasars"]
-        offsets = ", ".join(f"{name} {q[name + '_offset']:+.4f} +- {q[name + '_offset_error']:.4f}"
-                            f" (scatter {q[name + '_dispersion']:.4f})" for name in result.labels)
-        lines.append(f"   quasars: {q['n_quasars_used']}/{q['n_quasars_total']} used; offsets {offsets}")
-    for name in ("pmra", "pmdec", "parallax", "radial_velocity"):
-        if f"{name}_wmean" in summary and np.isfinite(summary[f"{name}_wmean"]):
-            w = round_to_error(summary[f"{name}_wmean"], summary[f"{name}_wmean_error"])
-            m = round_to_error(summary[f"{name}_mean"], summary[f"{name}_mean_error"])
-            md = round_to_error(summary[f"{name}_median"], summary[f"{name}_median_error"])
-            lines.append(f"{name:>10s} weighted mean {w[0]} +- {w[1]}; mean {m[0]} +- {m[1]}; median {md[0]} +- {md[1]}")
+        offsets = ", ".join(f"{name} {q[name + '_offset_field']:+.4f} +- {q[name + '_offset_field_error']:.4f}"
+                            f" (scatter {q[name + '_scatter_field']:.4f})" for name in result.labels)
+        lines.append(f"   quasars: {q['n_quasars_used']}/{q['n_quasars_total']} used; field offsets {offsets}")
+    for name in ("pmra", "pmdec", "parallax", "vlos"):
+        key = f"{name}_members"
+        if f"{key}_weighted_mean" in summary and np.isfinite(summary[f"{key}_weighted_mean"]):
+            w = round_to_error(summary[f"{key}_weighted_mean"], summary[f"{key}_weighted_mean_error"])
+            m = round_to_error(summary[f"{key}_mean"], summary[f"{key}_mean_error"])
+            md = round_to_error(summary[f"{key}_median"], summary[f"{key}_median_error"])
+            lines.append(f"{name:>10s} (members) weighted mean {w[0]} +- {w[1]}; mean {m[0]} +- {m[1]}; median {md[0]} +- {md[1]}")
     if result.sky is not None:
         s = result.sky
-        lines.append(f"       sky: centre offset ({s.x0:.4f}, {s.y0:.4f}) deg, ellipticity {s.ellipticity:.3f}, "
+        lines.append(f"   profile: centre offset ({s.x0:.4f}, {s.y0:.4f}) deg, ellipticity {s.ellipticity:.3f}, "
                      f"PA {s.position_angle:.1f} deg, half-light radius {s.half_light_radius:.4f} deg")
     r = summary.get("regions", {})
     if r:
-        lines.append(f"   regions: object ellipse semi-major {r['annulus_inner_radius']:.3f} deg "
+        lines.append(f"   regions: object ellipse semi-major {r['object_boundary_radius']:.3f} deg "
                      f"({r['area_object']:.2f} deg^2), field annulus {r['area_field']:.2f} deg^2")
     lines.append("-" * 70)
     log.info("\n" + "\n".join(lines))
@@ -1111,7 +1124,7 @@ def rebudget(run_dir: str | Path, quasar_radius: Optional[float] = 3.0, correct:
     run_dir = Path(run_dir)
     summary_file = next(run_dir.glob("*_summary.json"))
     label = summary_file.name[:-len("_summary.json")]
-    summary = json.loads(summary_file.read_text())
+    summary = upgrade_summary(json.loads(summary_file.read_text()))
     release = get_release(summary["release"])
     cfg = summary["config"]
     use_parallax = cfg.get("membership", {}).get("use_parallax", True)
@@ -1131,10 +1144,13 @@ def rebudget(run_dir: str | Path, quasar_radius: Optional[float] = 3.0, correct:
     assert config.workdir.resolve() == run_dir.resolve(), (config.workdir, run_dir)
     quasars = clean_quasars(config, fetch_quasars(config, target, field_radius))
 
-    members = pd.read_csv(run_dir / f"{label}_members.csv")
-    mean = np.array([summary.get(f"{name}_systemic_model", summary.get(f"{name}_systemic", np.nan)) for name in labels])
-    stat_cov = np.array(summary["systemic_cov_statistical"], dtype=float)
-    dispersion = np.array([summary.get(f"{name}_dispersion", 0.0) for name in labels], dtype=float)
+    members = upgrade_catalogue(pd.read_csv(run_dir / f"{label}_members.csv"))
+    # The model's mean: unconstrained when no member was found, and before any quasar correction.
+    mean = np.array([summary.get(f"{name}_systemic_unconstrained",
+                                 summary.get(f"{name}_systemic_before_quasar_correction",
+                                             summary.get(f"{name}_systemic", np.nan))) for name in labels], dtype=float)
+    stat_cov = np.array(summary["systemic_covariance_statistical"], dtype=float)
+    dispersion = np.array([summary.get(f"{name}_intrinsic_dispersion", 0.0) for name in labels], dtype=float)
     result = SimpleNamespace(labels=labels, object_mean=mean, object_cov=np.diag(np.nan_to_num(dispersion) ** 2),
                              object_mean_cov=stat_cov)      # the parts of a MembershipResult the budget needs
     if len(members):
@@ -1147,12 +1163,15 @@ def rebudget(run_dir: str | Path, quasar_radius: Optional[float] = 3.0, correct:
     else:
         quasar_result = analyse_quasars(config, quasars)
 
-    previous = {k: summary[k] for k in list(summary) if k in ("quasars", "systematics_source", "systemic_cov_systematic",
-                "systemic_cov_total", "quasar_offset_applied") or k.endswith(("_systemic_error_systematic",
-                "_systemic_error_total", "_systemic_corrected"))}
+    previous = {k: summary[k] for k in list(summary) if k in ("quasars", "systematic_error_source",
+                "systemic_covariance_systematic", "systemic_covariance_total", "quasar_offset_subtracted")
+                or k.endswith(("_systemic_error_systematic", "_systemic_error_total", "_systemic_before_quasar_correction"))}
     summary.setdefault("error_budget_previous", previous)
     for key in previous:
         summary.pop(key, None)
+    for i, name in enumerate(labels):      # back to the uncorrected mean before the new budget decides
+        if np.isfinite(summary.get(f"{name}_systemic") or np.nan):
+            summary[f"{name}_systemic"] = float(mean[i])
     summary.update(error_budget(result, quasar_result, correct, fallback=release.systematics))
     if write:
         summary_file.write_text(json.dumps(_json_ready(summary), indent=2))

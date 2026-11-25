@@ -43,14 +43,14 @@ def test_membership_without_guess_and_summary(catalogue):
     assert np.allclose(result.object_mean[:2], [0.4, -0.4], atol=0.03)
     summary = result.summary()
     assert summary["n_members"] == result.member.sum()
-    assert "pmra_systemic" in summary and "pmra_systemic_error" in summary
+    assert "pmra_systemic" in summary and "pmra_systemic_error_statistical" in summary
 
 
 def test_membership_sky_profile_recovers_scale(catalogue):
     result = MembershipModel(MembershipConfig()).fit(catalogue, Regions.circular(1.0, 1.5), pm_guess=(0.4, -0.4))
     assert result.sky is not None
     assert abs(result.sky.scale - 0.12) < 0.02
-    assert "sky_half_light_radius" in result.summary()
+    assert "profile_half_light_radius" in result.summary()
 
 
 def test_predict_matches_fit_for_fitted_stars_and_scores_new_ones(catalogue):

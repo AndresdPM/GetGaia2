@@ -1,0 +1,28 @@
+\section{From Python}\label{sec:api}
+
+The package exposes the pipeline, the configuration classes, the model and the release registry:
+
+\begin{lstlisting}
+from getgaia import PipelineConfig, MembershipConfig, run, reselect
+
+config = PipelineConfig(name="Fornax dSph", max_gmag=20.5, quasars=True,
+                        membership=MembershipConfig(field_components=3))
+result = run(config)                      # PipelineResult
+result.summary["pmra_systemic"], result.summary["pmra_systemic_error_total"]
+result.table                              # the catalog (pandas DataFrame)
+result.members                            # the members
+result.membership                         # MembershipResult: probabilities, means, covariances
+result.quasars                            # QuasarSystematics or None
+\end{lstlisting}
+
+\begin{keys}
+\code{getgaia.PipelineConfig} & Every option of a run; its fields are those of Sect.~\ref{sec:options}. \code{config.workdir} is the output directory. \\
+\code{getgaia.MembershipConfig} & The options of the model (the fields marked M). \\
+\code{getgaia.run(config)} & The complete pipeline. Returns a \code{PipelineResult} with the configuration, the resolved target, the radii, the catalog, the regions, the \code{MembershipResult}, the quasar analysis, the summary dictionary and the paths of the files written. \\
+\code{getgaia.reselect(table, threshold, quality_cut=True)} & Re-applies a threshold to a saved catalog without refitting. Returns the member mask, \code{n_members}, the expected contaminants among them ($\sum (1 - P_i)$), the purity, and the member statistics of Sect.~\ref{sec:json-motion}. \\
+\code{getgaia.pipeline.rebudget(run_dir, quasar_radius=3.0, correct=False)} & Recomputes the error budget of a finished run with the quasar field (downloaded, or loaded from the run's cache) and rewrites the summary; the previous budget is kept under \key{error_budget_previous}. The membership fit is not repeated. \\
+\code{getgaia.MembershipModel(config).fit(table, regions, pm_guess=...)} & The membership model on its own, on any table with \emph{Gaia}-like columns (\col{x}, \col{y}, the astrometry with errors and correlations, \col{gmag}, \col{bp_rp} and their errors). Returns a \code{MembershipResult}; \code{predict(table)} evaluates other stars. \\
+\code{getgaia.releases} & \code{get_release("dr3")}, \code{register_release(release)} and the \code{GaiaRelease} dataclass: table name, reference epoch, columns, systematic floors, angular covariance, calibration functions, quality thresholds and quasar table of a release. A custom release (another table, other calibrations) is registered once and used by name. \\
+\code{getgaia.archive} & \code{download}, \code{build_query}, \code{run_query}, \code{archive_slot}: the archive access used by the pipeline. \\
+\code{getgaia.load_summary(path)}, \code{getgaia.upgrade_summary(dict)}, \code{getgaia.upgrade_catalogue(table)} & Read a summary, or translate a summary or a catalogue written by version 2.0.0, to the current names (Sect.~\ref{sec:scheme}); they leave current files unchanged. \\
+\end{keys}

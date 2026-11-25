@@ -1,0 +1,25 @@
+\section{Overview}\label{sec:overview}
+
+A run of \getgaia{} 2.0 has three stages, those of \paper{2}:
+
+\begin{enumerate}[nosep]
+\item \textbf{Data retrieval} (\paper{2.1}). The target is resolved, a cone is downloaded from the \emph{Gaia} archive, the release calibrations are applied (parallax zero point, error inflation, corrected flux excess), the poorly measured sources are flagged, and the background quasars of the field are set aside.
+\item \textbf{Finding the system} (\paper{2.2}). When no systemic proper motion (PM) is known, or in blind mode, the \emph{finder} locates the system in PM space from the excess of the stars around the target over the surrounding field, and estimates its distance from the data.
+\item \textbf{Isolating the members} (\paper{2.3}). The object and field regions are defined from a preliminary spatial profile, the membership model (astrometry by extreme deconvolution, color-magnitude densities, spatial profile and, optionally, line-of-sight velocities) is fitted by expectation maximization, and the systemic motion is derived with its statistical, systematic and total covariance matrices. A field-based detection test and a contamination estimate decide whether the result is a recovery.
+\end{enumerate}
+
+Every step is a function that can also be called from Python (Sect.~\ref{sec:api}). The command-line tool \code{getgaia} runs the whole pipeline.
+
+\subsection{Conventions}
+
+\begin{itemize}[nosep]
+\item Angles are in degrees, proper motions in \masyr{}, parallaxes in mas, velocities in \kms{}, magnitudes in mag. $\mu_{\alpha*} = \mu_\alpha \cos\delta$ throughout (\col{pmra} of \emph{Gaia}).
+\item Positions and proper motions are those of the release (ICRS, reference epoch J2016.0 for DR3); \getgaia{} never changes them. It does change the listed \col{parallax} (zero point subtracted) and the listed astrometric errors (inflated), keeping the originals as described in Sect.~\ref{sec:cols}.
+\item A \emph{member} is a star whose membership probability is at or above the threshold (\opt{--threshold}) and that passes the quality screening (unless \opt{--no-quality-cut}). Probabilities are evaluated for every downloaded star with full astrometry, whether or not it passes the screening.
+\item ``The paper'' is del Pino (2026, arXiv:2611.07227). Section numbers refer to it.
+\item Option names are given in their command-line form (\opt{--max-gmag}); the corresponding field of \code{PipelineConfig} or \code{MembershipConfig} (\cfg{max_gmag}) is listed next to it. Options without a command-line form are available from Python only.
+\end{itemize}
+
+\subsection{The three outputs that matter}
+
+For most users three things matter: the member list (\code{<name>_members.csv}), the systemic motion with its errors (\key{pmra_systemic}, \key{pmdec_systemic}, \key{parallax_systemic}, \key{vlos_systemic} and their \key{_systemic_error_statistical}, \key{_systemic_error_systematic} and \key{_systemic_error_total} in \code{<name>_summary.json}), and the verdict of the detection test (\key{result_class}: M, C, F or N). Section~\ref{sec:which} explains which value to use for which purpose; Sect.~\ref{sec:reading} explains the verdict.

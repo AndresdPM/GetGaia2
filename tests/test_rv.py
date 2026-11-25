@@ -69,7 +69,7 @@ def test_velocities_improve_the_selection_and_give_the_systemic_velocity():
     far = has & (np.abs(cat["vlos"].to_numpy() - 55.0) > 60.0)
     assert (with_rv.probability[far] < 0.5).all()
     out = with_rv.summary()
-    assert "vlos_systemic" in out and out["n_rv"] == has.sum()
+    assert "vlos_systemic" in out and out["n_vlos_fitted"] == has.sum()
     assert with_rv.log_ratio_rv is not None and np.all(with_rv.log_ratio_rv[~has] == 0.0)
 
 

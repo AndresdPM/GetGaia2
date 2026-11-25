@@ -1,0 +1,34 @@
+\section{Installation and running}\label{sec:running}
+
+\getgaia{} 2.0 needs Python 3.10 or later. From the repository:
+
+\begin{lstlisting}
+pip install -e .[dr3]        # the [dr3] extra installs gaiadr3-zeropoint
+getgaia --version
+\end{lstlisting}
+
+\subsection{Command line}
+
+The only required option is the name of the target. The name is resolved with Simbad and also labels the output directory and files (spaces and slashes become underscores):
+
+\begin{lstlisting}
+getgaia --name "NGC 5466" --quasars                     # informed run: Simbad PM, size and distance
+getgaia --name "Hercules" --blind                        # blind run: position only
+getgaia --name "Hercules" --distance 132 --half-light-radius 0.094 --ellipticity 0.69 --position-angle 107
+getgaia --no-simbad --name "My system" --ra 40.0 --dec -34.4 --pmra 0.38 --pmdec -0.36 --distance 147
+\end{lstlisting}
+
+The run writes everything in \code{<output-dir>/<label>/} (Sect.~\ref{sec:files}) and prints a summary block at the end (Sect.~\ref{sec:reading}). Downloads are cached: a second run with the same query loads the cone from disk. \code{getgaia --help} lists every option with its default.
+
+\subsection{Two automatic modes}
+
+\begin{description}[nosep]
+\item[Informed (default).] Simbad supplies the coordinates, the systemic PM (when it lists one), the angular size and the distance (the median of the measurements it lists). The user can override any of them. The PM, when known, is the starting point of the model, defines the server-side PM box of the download and the pre-selection of the preliminary profile fit, and centers a Gaussian prior of the systemic PM.
+\item[Blind (\opt{--blind}).] Only the position is used (and, optionally, \opt{--distance}). The finder provides the PM, parallax and size from the data; giving any other guess is an error. The search radius starts at the default and doubles, up to 1 deg, while no excess is found or while the excess extends to the search radius.
+\end{description}
+
+When Simbad lists no PM and the run is not blind, the code takes \opt{--pm-fallback} if given; otherwise it asks for a guess on the terminal (unless \opt{--no-ask}); otherwise it runs the finder.
+
+\subsection{Batches}
+
+The scripts in \code{examples/} run many systems: \code{run_local_group.py} (the dwarf galaxies within 850 kpc or the Milky Way globular clusters, one \code{getgaia} process per system, resumable) and \code{run_tiers.py} (the quality tiers of \paper{4}: position only, plus the literature distance, plus the literature PM, dedicated runs). Both size themselves to the machine: one single-threaded process per physical core, admitted when its estimated memory fits (\code{--jobs}, \code{--memory-budget}), and a machine-wide cap on concurrent archive queries (\code{--archive-slots}, environment variable \code{GETGAIA_ARCHIVE_SLOTS}).

@@ -217,13 +217,14 @@ class SkyProfile:
         return SkyProfile(**{k: getattr(self, k) for k in self.__dataclass_fields__})
 
     def to_dict(self) -> dict:
+        """The parameters of the profile: kind, center offset from the target (deg, tangent plane), shape, sizes."""
         return {
-            "profile": self.kind,
-            "x0": self.x0, "y0": self.y0,
-            "ellipticity": self.ellipticity,
-            "position_angle": self.position_angle,
-            "scale_radius": self.scale,
-            "half_light_radius": self.half_light_radius,
+            "kind": self.kind,
+            "center_x": float(self.x0), "center_y": float(self.y0),
+            "ellipticity": float(self.ellipticity),
+            "position_angle": float(self.position_angle),
+            "scale_radius": float(self.scale),
+            "half_light_radius": float(self.half_light_radius),
             "at_size_bound": bool(self.at_bound),
         }
 

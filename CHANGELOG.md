@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+* **Output names made consistent and self-explanatory** (summary keys and
+  catalogue columns; see `docs/manual/`). A measured quantity is
+  `<quantity>_<what>`: `pmra_systemic`, `pmra_systemic_error_statistical`
+  (was `pmra_systemic_error`), `pmra_systemic_error_systematic`,
+  `pmra_systemic_error_total`, `pmra_intrinsic_dispersion` (was
+  `pmra_dispersion`), for `pmra`, `pmdec`, `parallax` and `vlos`. The
+  matrices carry the same words: `systemic_covariance_statistical`,
+  `_systematic`, `_total` (were `systemic_cov_*`), in the order of the new
+  `systemic_covariance_labels`; with velocities,
+  `systemic_covariance_with_vlos_*` (were `*_4d`) plus the systematic one.
+  Member statistics are `<quantity>_members_<statistic>` (`pmra_members_weighted_mean`
+  was `pmra_wmean`; the velocity ones are now computed on `vlos`, not on
+  the Gaia column alone) and `n_members_effective`. The profile keys are
+  `profile_*` (were `sky_*`) and `preliminary_profile_*` in the `regions`
+  block (`object_boundary_radius`, `preliminary_profile_source`, `n_passes`,
+  `profile_light_in_annulus`). The finder is called `finder` everywhere
+  (`--no-finder`, config `run_finder`, source value `finder`; the
+  `pm_peak_radius` duplicate is gone), its block has
+  `aperture_radius` and `pm_members_minus_finder[_sigma]`, and the
+  `distance_estimate` block (`aperture_radius`, `n_in_aperture`,
+  `parallax_excess`, `trgb_gmag`, `n_tip_stars`) is no longer duplicated
+  inside it. Velocities: `vlos_systemic_error_statistical`,
+  `vlos_intrinsic_dispersion[_error]`, `vlos_field_dispersion`,
+  `n_vlos_fitted`, `n_vlos_members_expected`, `vlos_members_by_source`
+  (the members without a velocity are `none`, not an empty key). Quasars:
+  `<q>_offset_field[_error]`, `<q>_scatter_field`, `<q>_offset_local[_error]`,
+  `<q>_offset_local_prior_error`, `offset_field_covariance`,
+  `scatter_field_covariance`, `offset_local_covariance`, `covariance_labels`;
+  the error budget they produce is reported at the top level only. Other
+  keys: `archive_table`, `em_converged`, `em_iterations`,
+  `n_field_in_aperture_expected`, `systematic_error_source`,
+  `quasar_offset_subtracted`, `<q>_systemic_unconstrained`,
+  `target.position_source`. With `--quasar-correct`, `<q>_systemic` is now
+  the corrected value and `<q>_systemic_before_quasar_correction` keeps the
+  other one. Catalogue columns: `separation` (was `r`),
+  `membership_prob_<term>` and `log_likelihood_ratio_<term>` (were
+  `prob_<term>`, `log_ratio_<term>`, with `vlos` for the velocity term);
+  `vlos_source` is `none` instead of empty. `getgaia.upgrade_summary`,
+  `getgaia.upgrade_catalogue` and `getgaia.load_summary` translate the
+  files written by 2.0.0; `reselect` and `rebudget` accept them.
 * Machine-wide cap on concurrent archive queries: `getgaia.archive.archive_slot`
   holds one of `GETGAIA_ARCHIVE_SLOTS` lock-file slots (in
   `GETGAIA_ARCHIVE_SLOTS_DIR`, default a `getgaia-archive-slots` folder of the

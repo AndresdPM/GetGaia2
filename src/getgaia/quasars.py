@@ -160,21 +160,30 @@ class QuasarSystematics:
         return self.local_offset if self.local_offset is not None else self.offset
 
     def to_dict(self) -> dict:
+        """
+        The quasar measurement: for each component, the offset of the frame
+        averaged over the whole quasar field and its error (cone mean),
+        the deconvolved scatter of the quasars, and, with the Gaussian
+        process, the local offset at the system with its posterior error
+        and the prior (all-sky) floor; the matrices are in the order of
+        ``covariance_labels``. The error budget built from it is reported
+        at the top level of the summary.
+        """
         out = {"method": self.method, "radius": float(self.radius),
                "n_quasars_used": int(self.n_used), "n_quasars_total": int(self.n_total),
-               "chi2_reduced": float(self.chi2_reduced)}
+               "chi2_reduced": float(self.chi2_reduced), "covariance_labels": list(self.labels)}
         for i, name in enumerate(self.labels):
-            out[f"{name}_offset"] = float(self.offset[i])
-            out[f"{name}_offset_error"] = float(self.offset_error[i])
-            out[f"{name}_dispersion"] = float(self.dispersion[i])
+            out[f"{name}_offset_field"] = float(self.offset[i])
+            out[f"{name}_offset_field_error"] = float(self.offset_error[i])
+            out[f"{name}_scatter_field"] = float(self.dispersion[i])
             if self.local_offset is not None:
-                out[f"{name}_local_offset"] = float(self.local_offset[i])
-                out[f"{name}_local_offset_error"] = float(self.local_offset_error[i])
-                out[f"{name}_prior_floor"] = float(np.sqrt(self.prior_cov[i, i]))
-            out[f"{name}_systematic"] = float(np.sqrt(self.systematic_cov[i, i]))
-        out["systematic_cov"] = self.systematic_cov.tolist()
+                out[f"{name}_offset_local"] = float(self.local_offset[i])
+                out[f"{name}_offset_local_error"] = float(self.local_offset_error[i])
+                out[f"{name}_offset_local_prior_error"] = float(np.sqrt(self.prior_cov[i, i]))
+        out["offset_field_covariance"] = self.offset_cov.tolist()
+        out["scatter_field_covariance"] = self.dispersion_cov.tolist()
         if self.local_offset is not None:
-            out["local_cov"] = self.local_cov.tolist()
+            out["offset_local_covariance"] = self.local_cov.tolist()
         return out
 
 

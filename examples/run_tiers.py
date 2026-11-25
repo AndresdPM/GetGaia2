@@ -31,6 +31,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from getgaia import upgrade_summary
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from local_group_catalogue import LOCAL_GROUP  # noqa: E402
@@ -55,8 +57,8 @@ def result_class(summary: dict) -> str:
     detected = s.get("detected")
     if detected is None:
         detected = bool((s.get("detection_significance") or -99) >= 3.0 and (s.get("n_members_expected") or 0) >= 5)
-    consistent = s.get("finder_consistent", s.get("detector_consistent"))
-    finder = s.get("finder") or s.get("detector") or (s.get("pm_guess") if (s.get("pm_guess_source") or "").startswith("pm-peak") else None)
+    consistent = s.get("finder_consistent")
+    finder = s.get("finder") or (s.get("pm_guess") if (s.get("pm_guess_source") or "") in ("finder", "pm-peak-2sigma") else None)
     if s.get("velocity_exceeded"):
         return "F" if finder is not None else "N"
     if s.get("blind") and finder is None:
@@ -72,7 +74,7 @@ def result_class(summary: dict) -> str:
 
 def load_summary(folder: Path, lab: str) -> dict | None:
     path = folder / lab / f"{lab}_summary.json"
-    return json.loads(path.read_text()) if path.exists() else None
+    return upgrade_summary(json.loads(path.read_text())) if path.exists() else None
 
 
 def run_one(name: str, coords: tuple[float, float], out_dir: Path, cache_from: Path | None, extra: list[str]) -> dict:
@@ -173,7 +175,7 @@ def main(argv=None) -> int:
     def is_marginal(s, cls):
         """Not recovered, but the membership reached 2-3 sigma with at least five expected members, from a run
         that was neither rejected by the velocity bound nor a blind run without a candidate."""
-        f = s.get("finder") or s.get("detector") or {}
+        f = s.get("finder") or {}
         return bool(cls != "M" and not s.get("velocity_exceeded") and not (s.get("blind") and not f and not s.get("pm_guess"))
                     and 2.0 <= (s.get("detection_significance") or -9) < 3.0 and (s.get("n_members_expected") or 0) >= 5)
 
@@ -206,7 +208,7 @@ def main(argv=None) -> int:
             # A blind run that already failed in the batch (killed for memory in a dense field): not retried.
             print(f"{name:24s} tier 1 failed in the batch; left as N", flush=True)
         elif s is None or (s.get("pm_guess_source") or "") == "pm-peak-2sigma" or (
-                args.rerun_old and "finder" not in s and "detector" not in s and load_summary(t1, lab) is None) or (
+                args.rerun_old and "finder" not in s and load_summary(t1, lab) is None) or (
                 args.rerun_all and load_summary(t1, lab) is None):
             rerun.append(name)
         else:
@@ -229,10 +231,10 @@ def main(argv=None) -> int:
             if name not in best or best[name][1] != tier or best[name][0] == "N" or distance_of(name) is None:
                 continue
             cls, _, s, _, _ = best[name]
-            f = s.get("finder") or s.get("detector") or {}
+            f = s.get("finder") or {}
             if cls in ("M", "C"):
-                pm, err = (s["pmra_systemic"], s["pmdec_systemic"]), (s.get("pmra_systemic_error_total") or s["pmra_systemic_error"],
-                                                                     s.get("pmdec_systemic_error_total") or s["pmdec_systemic_error"])
+                pm, err = (s["pmra_systemic"], s["pmdec_systemic"]), (s.get("pmra_systemic_error_total") or s["pmra_systemic_error_statistical"],
+                                                                     s.get("pmdec_systemic_error_total") or s["pmdec_systemic_error_statistical"])
             elif f:
                 pm, err = (f["pmra"], f["pmdec"]), (f.get("pmra_error", 0.0), f.get("pmdec_error", 0.0))
             elif s.get("pm_guess") is not None:
@@ -274,7 +276,7 @@ def main(argv=None) -> int:
     rows = []
     for name in systems:
         cls, tier, s, path, _ = best.get(name, ("N", None, None, None, 0))
-        f = (s or {}).get("finder") or (s or {}).get("detector") or {}
+        f = (s or {}).get("finder") or {}
         use_finder = cls == "F" and f
         marginal = bool(s) and is_marginal(s, cls)
         rows.append(dict(name=name, result_class=cls, tier=tier, code=f"{tier}{cls}" if tier else cls,
