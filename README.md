@@ -26,8 +26,11 @@ Gaia archive. The method and its validation on 103 Local Group dwarfs and
 95 globular clusters are described in
 [del Pino (2026)](https://arxiv.org/abs/2611.07227). Version 2.0 is a
 complete rewrite of the original
-[GetGaia](https://github.com/AndresdPM/GetGaia) used in
-[del Pino et al. (2021)](https://ui.adsabs.harvard.edu/abs/2021ApJ...908..244D/abstract).
+[GetGaia](https://github.com/AndresdPM/GetGaia), used to measure the
+internal rotation of the Sagittarius dwarf in
+[del Pino et al. (2021)](https://ui.adsabs.harvard.edu/abs/2021ApJ...908..244D/abstract)
+and of the classical dwarf spheroidals in
+[Martínez-García et al. (2021)](https://ui.adsabs.harvard.edu/abs/2021MNRAS.505.5884M/abstract).
 
 The [user manual](docs/manual/getgaia2_manual.pdf) documents every option
 and its effect, organized by the stages of the method, and every output:
@@ -85,21 +88,26 @@ Everything goes to `./<name>/`:
 | `<name>_catalogue.csv` | every downloaded star: corrected astrometry and photometry, quality flags, tangent-plane and elliptical coordinates, the probability of each term (`membership_prob_astrometry`, `membership_prob_cmd`, `membership_prob_sky`, `membership_prob_vlos`), the total `membership_prob` and the `member` flag |
 | `<name>_members.csv` | the members only |
 | `<name>_summary.json` | the systemic proper motion, parallax and velocity with their statistical, systematic and total errors and covariance matrices, the structural parameters, the detection test, the quasar analysis and the full configuration |
-| `<name>_selection.png`, `<name>_diagnostics.png` | the figures below and the diagnostics of the fit |
+| `<name>_selection.png`, `<name>_diagnostics.png` | the selection figure (all, rejected and member stars in the color-magnitude diagram, the proper-motion plane and the sky) and the diagnostics of the fit |
 | `<name>_quasars.csv` | the Gaia-CRF3 quasars of the field (with `--quasars`) |
 | `<name>_raw.csv`, `cache/`, `<name>_query.adql`, `<name>.log` | the raw download (reused by the next run), the ADQL query and the log |
 
 <p align="center">
-  <img alt="NGC 5466 selection figure" src="docs/images/ngc5466_selection.png" width="820">
+  <img alt="Membership selection in the Fornax dwarf spheroidal galaxy" src="docs/images/fornax_selection.png" width="820">
 </p>
 
-*Members (top, colored by membership probability) and rejected stars
-(bottom) of NGC 5466 in the color-magnitude diagram, the proper-motion
-plane and the sky. The red cross marks the systemic proper motion, the
-solid ellipse the fitted half-light ellipse and the dashed one the
-object/field boundary. Orange points are probable members that fail the
-quality screening: they keep their probability in the catalog but are not
-flagged as members.*
+*Membership selection in the Fornax dwarf spheroidal galaxy, the figure of
+the paper, from a run that was given the position only and the
+line-of-sight velocities of Walker et al. (2009). Rows: all the sources
+of the cone, the rejected stars and the members; columns: color-magnitude
+diagram, proper-motion plane and tangent-plane positions, as logarithmic
+density maps. The orange dot is the systemic proper motion, the filled
+ellipse its 1-sigma statistical covariance and the outline the total one,
+with the quasar systematics added; the blue bars are the literature value
+of Pace et al. (2022), and the insets zoom on both. The dashed ellipse is
+the boundary of the object region and the solid one the half-light
+ellipse of the fitted profile. The brick-red points are the stars with a
+velocity. The isochrone is drawn for illustration only.*
 
 The keys of the summary that matter most:
 
@@ -229,6 +237,13 @@ If you use GetGaia, please cite
   note          = {submitted to A\&A}
 }
 ```
+
+The original GetGaia and its sequential selection were introduced and
+applied in
+[del Pino et al. (2021)](https://ui.adsabs.harvard.edu/abs/2021ApJ...908..244D/abstract)
+and
+[Martínez-García et al. (2021)](https://ui.adsabs.harvard.edu/abs/2021MNRAS.505.5884M/abstract);
+please cite them if you use that version or its member lists.
 
 The extreme deconvolution follows
 [Bovy, Hogg & Roweis (2011)](https://ui.adsabs.harvard.edu/abs/2011AnApS...5.1657B/abstract).
