@@ -29,6 +29,10 @@ complete rewrite of the original
 [GetGaia](https://github.com/AndresdPM/GetGaia) used in
 [del Pino et al. (2021)](https://ui.adsabs.harvard.edu/abs/2021ApJ...908..244D/abstract).
 
+The [user manual](docs/manual/getgaia2_manual.pdf) documents every option
+and its effect, organized by the stages of the method, and every output:
+the columns added to the catalogs and every key of the summary.
+
 ## Installation
 
 ```bash
@@ -109,6 +113,11 @@ The keys of the summary that matter most:
 | `profile_half_light_radius`, `profile_ellipticity`, `profile_position_angle` | fitted structural parameters (deg) |
 | `quasars` | local offset of the reference frame and the systematic covariance it leaves |
 | `pm_guess_source`, `profile_source` | where the starting proper motion and the profile came from |
+
+Every column and key is described in the
+[manual](docs/manual/getgaia2_manual.pdf). Summaries and catalogs written
+by earlier versions used other names; `getgaia.load_summary(path)` and
+`getgaia.upgrade_catalogue(table)` translate them (see the changelog).
 
 ### Reading the result
 

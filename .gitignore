@@ -13,3 +13,11 @@ examples/*/
 # Editor swap files
 *.kate-swp
 *.swp
+# LaTeX build files of the manual
+docs/manual/*.aux
+docs/manual/*.log
+docs/manual/*.out
+docs/manual/*.toc
+docs/manual/*.fls
+docs/manual/*.fdb_latexmk
+docs/manual/*.synctex.gz
