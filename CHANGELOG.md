@@ -41,7 +41,7 @@
   `prob_<term>`, `log_ratio_<term>`, with `vlos` for the velocity term);
   `vlos_source` is `none` instead of empty. `getgaia.upgrade_summary`,
   `getgaia.upgrade_catalogue` and `getgaia.load_summary` translate the
-  files written by 2.0.0; `reselect` and `rebudget` accept them.
+  files written before the renaming (November 2026); `reselect` and `rebudget` accept them.
 * Machine-wide cap on concurrent archive queries: `getgaia.archive.archive_slot`
   holds one of `GETGAIA_ARCHIVE_SLOTS` lock-file slots (in
   `GETGAIA_ARCHIVE_SLOTS_DIR`, default a `getgaia-archive-slots` folder of the

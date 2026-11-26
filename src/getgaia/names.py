@@ -1,7 +1,7 @@
 """
-Names of the outputs, and the upgrade of files written by earlier versions.
+Names of the outputs, and the upgrade of files written before the renaming of November 2026.
 
-Version 2.0.0 wrote the summary and the catalogue with the names on the left
+Before November 2026 the code wrote the summary and the catalogue with the names on the left
 of the tables below; the current names (right) follow one scheme:
 
 * a measured quantity is ``<quantity>_<what>``: ``pmra_systemic``,
@@ -20,7 +20,7 @@ of the tables below; the current names (right) follow one scheme:
   ``sky`` and ``vlos``.
 
 :func:`upgrade_summary` and :func:`upgrade_catalogue` translate a summary or
-a catalogue written by version 2.0.0 (or by the current version: they are
+a catalogue written before the renaming (or after it: they are
 idempotent), so that files produced before the renaming can be read with the
 current names.
 """

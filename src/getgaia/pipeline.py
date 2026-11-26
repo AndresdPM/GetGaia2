@@ -468,8 +468,8 @@ def reselect(table: pd.DataFrame, threshold: float, quality_cut: bool = True) ->
 
     Returns the member mask and the expected number of contaminants among
     the members (the sum of ``1 - p`` over them), with the proper-motion
-    and parallax statistics of the new selection. Catalogues written by
-    version 2.0.0 (old column names) are accepted.
+    and parallax statistics of the new selection. Catalogues written
+    before the renaming of November 2026 (old column names) are accepted.
     """
     table = upgrade_catalogue(table)
     probability = np.nan_to_num(table["membership_prob"].to_numpy(dtype=float), nan=0.0)

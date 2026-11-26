@@ -116,7 +116,7 @@ The keys of the summary that matter most:
 
 Every column and key is described in the
 [manual](docs/manual/getgaia2_manual.pdf). Summaries and catalogs written
-by earlier versions used other names; `getgaia.load_summary(path)` and
+before November 2026 used other names; `getgaia.load_summary(path)` and
 `getgaia.upgrade_catalogue(table)` translate them (see the changelog).
 
 ### Reading the result

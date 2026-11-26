@@ -1,4 +1,4 @@
-"""Upgrade of the summaries and catalogues written by version 2.0.0 to the current names."""
+"""Upgrade of the summaries and catalogues written before the renaming of November 2026 to the current names."""
 import numpy as np
 import pandas as pd
 
