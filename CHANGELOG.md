@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+* **Colour-magnitude density with Gaia DR4.** A few faint DR4 sources have
+  colour errors of hundreds of magnitudes (BP or RP fluxes compatible with
+  zero). The kernel width of a class of stars is the rms of its members, so
+  one such source gave the whole class of the faintest stars a kernel of
+  thousands of pixels: none of them had any colour information, and every
+  smoothing took tens of seconds, which was most of the run time of the DR4
+  runs. The kernel width of a star is now capped at 1 mag
+  (`cmd.MAX_KERNEL_WIDTH`). DR3 is not affected (its largest colour error is
+  below 1 mag). **DR4 memberships of the faint stars change**: runs made
+  before this fix should be repeated.
+* `--reject-unreliable`: rejects the sources flagged `unreliable_astrometry` or
+  `unreliable_g_photometry` in Gaia DR4 before the membership model. Off by
+  default: both flags are warnings (see the DR4 entry below).
+* **Runs that took hours** on systems whose spatial profile the data do not
+  constrain (found with Gaia DR4 on distant dwarf galaxies). Three changes;
+  the results of the runs that converged before change at the level of the
+  tolerance of the EM.
+  * `SkyProfile.fit`: a profile that runs to its upper size bound has no
+    optimum, and the simplex only stopped at its maximum number of iterations
+    (about a minute per fit). The search now stops once the scale radius has
+    stayed at the bound for 150 evaluations in a row; the profile is flagged
+    `at_bound` as before.
+  * `SkyProfile.fit`: a fit that starts from a previous solution (every step
+    of the EM after the first) is limited to 500 simplex iterations instead
+    of 4000. With few or weak members some directions of the profile are
+    flat and the simplex used all its iterations at every step; the EM
+    converges all the same with a partial maximisation.
+  * Membership EM: with a fixed (literature or circular) shape the free
+    profile was tried at every one of the up to 200 iterations, even when it
+    was rejected every time or adopted and rejected in turn, which also kept
+    the EM from converging. It is now given up after 20 rejections in a row
+    or 3 adoptions followed by a rejection
+    (`MembershipConfig.refit_max_rejections`, `refit_max_reversals`), and the
+    fixed shape is kept.
 * **Gaia DR4** (`--release dr4`), checked against the archive on the day of the
   release (2 December 2026) and calibrated on its data. DR3 keeps its own
   corrections and thresholds.

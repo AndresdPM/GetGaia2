@@ -114,6 +114,8 @@ class QualityThresholds:
     # when other information supports the solution (Hernandez et al. 2026,
     # Sect. 4.5), as the membership model does.
     reject_unreliable_astrometry: bool = False
+    # Reject the sources flagged with ``unreliable_g_photometry`` (DR4). Off by default, as the flag above.
+    reject_unreliable_photometry: bool = False
     flux_excess_sigma: float = 3.0              # Riello et al. (2021) C* cut
 
 

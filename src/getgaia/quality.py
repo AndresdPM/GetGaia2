@@ -44,6 +44,9 @@ def astrometric_quality(table: pd.DataFrame, thresholds: QualityThresholds,
         # true / false / empty (not assessed): only the sources flagged as unreliable are rejected
         flagged = table["unreliable_astrometry"].astype(str).str.strip().str.lower().isin(("true", "1", "t"))
         good &= ~flagged
+    if getattr(thresholds, "reject_unreliable_photometry", False) and "unreliable_g_photometry" in table:
+        flagged = table["unreliable_g_photometry"].astype(str).str.strip().str.lower().isin(("true", "1", "t"))
+        good &= ~flagged
     if require_5p:
         if "astrometric_params" in table:
             # Gaia DR4: the global solution has no five-parameter solutions (code 31 marks there the

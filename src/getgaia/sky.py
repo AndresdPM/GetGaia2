@@ -19,6 +19,15 @@ from scipy.optimize import minimize
 log = logging.getLogger(__name__)
 
 PROFILES = ("exponential", "plummer")
+AT_BOUND_FRACTION = 0.95        # of the largest scale radius allowed: the profile is at its size bound
+AT_BOUND_EVALUATIONS = 150      # consecutive evaluations at the bound after which the fit stops
+REFIT_ITERATIONS = 500          # simplex iterations of a fit that starts from a previous solution (first fit: 4000)
+
+
+class _ProfileAtBound(Exception):
+    """Raised inside the fit of a profile whose scale radius stays at its upper bound."""
+
+
 _GRID_CACHE: dict = {}      # (region_radius, n_grid) -> grid cells inside the circle
 
 
@@ -169,18 +178,32 @@ class SkyProfile:
             scale = scale_max / (1.0 + np.exp(-v))
             return x0, y0, ellipticity, theta, scale
 
+        # A profile at its upper size bound has no well-defined optimum: in the unconstrained variable the
+        # likelihood is nearly flat and the simplex only stops at its maximum number of iterations, about a
+        # minute per fit, with a result that is flagged and rejected anyway. The search is stopped once the
+        # scale has stayed at the bound for AT_BOUND_EVALUATIONS evaluations in a row, and the best point
+        # seen is kept.
+        track = {"at_bound": 0, "best": None, "value": np.inf}
+
         def negative_log_likelihood(params):
             x0, y0, ellipticity, theta, scale = unpack(params)
             radius = elliptical_radius(x, y, x0, y0, ellipticity, theta)
             log_shape = np.log(profile_shape(radius, scale, self.kind))
             norm = self._normalisation(x0, y0, ellipticity, theta, scale)
-            return -(weights * log_shape).sum() + total * np.log(norm)
+            value = -(weights * log_shape).sum() + total * np.log(norm)
+            if np.isfinite(value) and value < track["value"]:
+                track["value"], track["best"] = value, np.array(params, dtype=float)
+            track["at_bound"] = track["at_bound"] + 1 if scale > AT_BOUND_FRACTION * scale_max else 0
+            if track["at_bound"] >= AT_BOUND_EVALUATIONS and track["best"] is not None:
+                raise _ProfileAtBound
+            return value
 
         # Starting point from the weighted second moments of the positions:
         # they give the orientation, flattening and size directly, which
         # avoids the degenerate (ellipticity = 0) corner where the position
         # angle is undefined.
-        if self.fitted:   # warm start from the previous solution
+        warm = bool(self.fitted)
+        if warm:          # warm start from the previous solution
             x0, y0, e0, pa0, scale0 = self.x0, self.y0, self.ellipticity, self.position_angle, self.scale
         else:
             x0, y0, e0, pa0, scale0 = moment_estimates(x, y, weights, self.kind)
@@ -192,9 +215,16 @@ class SkyProfile:
         if not fix_center:
             start = [x0, y0] + start
 
-        best = minimize(negative_log_likelihood, start, method="Nelder-Mead",
-                        options={"xatol": 1e-4, "fatol": 1e-3, "maxiter": 4000, "adaptive": True})
-        self.x0, self.y0, self.ellipticity, theta, self.scale = unpack(best.x)
+        try:
+            # A fit that starts from the solution of the previous step of the EM only has to follow the change
+            # of the weights. With few or weak members some directions are flat and the simplex would use all
+            # its iterations at every step; the EM converges all the same with a partial maximisation.
+            solution = minimize(negative_log_likelihood, start, method="Nelder-Mead",
+                                options={"xatol": 1e-4, "fatol": 1e-3, "adaptive": True,
+                                         "maxiter": REFIT_ITERATIONS if warm else 4000}).x
+        except _ProfileAtBound:
+            solution = track["best"]
+        self.x0, self.y0, self.ellipticity, theta, self.scale = unpack(solution)
         self.position_angle = float(theta % 180.0)
         self.fitted = True
         self.at_bound = self.scale > 0.95 * scale_max

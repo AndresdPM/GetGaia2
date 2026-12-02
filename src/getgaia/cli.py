@@ -114,6 +114,9 @@ def build_parser() -> argparse.ArgumentParser:
     proc.add_argument("--no-quality-cut", action="store_true", help="fit the model on all stars")
     proc.add_argument("--require-5p", action="store_true", help="use only 5-parameter solutions")
     proc.add_argument("--max-ruwe", type=float, help="RUWE threshold (release default 1.4)")
+    proc.add_argument("--reject-unreliable", action="store_true",
+                      help="reject the sources flagged unreliable_astrometry or unreliable_g_photometry (Gaia DR4; "
+                           "these flags are warnings and are not used by default)")
     proc.add_argument("--max-excess-noise-sig", type=float,
                       help="astrometric_excess_noise_sig threshold (release default 2)")
     proc.add_argument("--max-ipd-amplitude", type=float,
@@ -182,6 +185,8 @@ def config_from_args(args: argparse.Namespace) -> PipelineConfig:
                  "flux_excess_sigma": args.flux_excess_sigma,
                  "extragalactic_prob_max": args.max_extragalactic_prob}
     overrides = {k: v for k, v in overrides.items() if v is not None}
+    if args.reject_unreliable:
+        overrides.update(reject_unreliable_astrometry=True, reject_unreliable_photometry=True)
     if overrides:
         base = RELEASES[args.release].quality
         quality = QualityThresholds(**{**base.__dict__, **overrides})

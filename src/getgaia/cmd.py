@@ -20,6 +20,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 LOG_2PI = np.log(2.0 * np.pi)
+MAX_KERNEL_WIDTH = 1.0      # mag: largest kernel width of a star in colour or magnitude
 
 
 class CMDDensity:
@@ -66,9 +67,14 @@ class CMDDensity:
 
     def _bandwidths(self, color_err, mag_err):
         """Kernel widths (colour, magnitude) for each star."""
-        color_err = np.nan_to_num(np.asarray(color_err, dtype=float), nan=0.0)
-        mag_err = np.nan_to_num(np.asarray(mag_err, dtype=float), nan=0.0)
-        return np.hypot(color_err, self.floor[0]), np.hypot(mag_err, self.floor[1])
+        color_err = np.nan_to_num(np.asarray(color_err, dtype=float), nan=0.0, posinf=MAX_KERNEL_WIDTH)
+        mag_err = np.nan_to_num(np.asarray(mag_err, dtype=float), nan=0.0, posinf=MAX_KERNEL_WIDTH)
+        # The widths are capped. In Gaia DR4 a few faint sources have colour errors of hundreds of magnitudes
+        # (BP or RP fluxes compatible with zero; the largest one of DR3 is below 1 mag). The representative width
+        # of a class is the rms of its stars, so one of them gave the whole class of the faintest stars a kernel
+        # of thousands of pixels: no colour information for any of them, and tens of seconds per smoothing.
+        return (np.minimum(np.hypot(color_err, self.floor[0]), MAX_KERNEL_WIDTH),
+                np.minimum(np.hypot(mag_err, self.floor[1]), MAX_KERNEL_WIDTH))
 
     def _classes(self, sigma_c, sigma_m):
         """

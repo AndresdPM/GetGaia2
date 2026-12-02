@@ -124,6 +124,13 @@ class MembershipConfig:
         shape exists, keeps its half-light radius within
         ``refit_max_size_ratio`` of the literature one; otherwise the fixed
         shape is kept and only its normalisation enters the fit.
+    refit_max_rejections, refit_max_reversals
+        The free profile is tried at every step of the EM while the shape is
+        fixed. It is given up, and the fixed shape kept for the rest of the
+        EM, after this many rejections in a row or after it has been adopted
+        and then rejected this many times: a profile that the data do not
+        constrain would otherwise be refitted up to the last iteration and
+        keep the EM from converging.
     refit_max_size_ratio
         Largest ratio allowed between the half-light radius of a profile
         freed in the EM and the literature value (the preliminary fit allows
@@ -196,6 +203,8 @@ significance_radii
     max_object_dispersion: Optional[float] = 1.0
     min_sky_members: float = 30.0          # refit the profile only with this many expected members
     refit_max_size_ratio: float = 1.5      # a profile freed in the EM must stay within this factor of the literature size
+    refit_max_rejections: int = 20         # consecutive rejections of the free profile after which it is not tried again
+    refit_max_reversals: int = 3           # times the free profile may be adopted and then rejected before it is given up
     significance_radii: float = 2.5        # aperture of the excess test, in half-light radii of the profile
     max_iter: int = 200
     tol: float = 1e-4
@@ -563,6 +572,11 @@ class MembershipModel:
         previous_mean = object_mean.copy()
         converged = False
         iteration = 0
+        # The free profile is tried at every step while the shape is fixed (see below). In a system that the data
+        # do not constrain it is rejected again and again, or adopted and rejected in turn, which keeps the EM
+        # from converging and costs one fit per step up to the last iteration. It is given up after
+        # ``refit_max_rejections`` rejections in a row or ``refit_max_reversals`` adoptions followed by a rejection.
+        free_rejections, free_reversals, free_given_up = 0, 0, False
         for iteration in range(1, cfg.max_iter + 1):
             # Maximisation: CMD densities and sky profile from current weights.
             if kde_object is not None:
@@ -578,6 +592,8 @@ class MembershipModel:
                 if probability.sum() >= cfg.min_sky_members:
                     if regions.source == "fit":
                         sky.fit(px, py, weights=probability)
+                    elif free_given_up:
+                        sky, sky_source = fixed_sky.copy(), regions.source
                     else:
                         # The preliminary free fit failed and the profile was taken from the literature (or is a
                         # circle). The probability-weighted fit is far better conditioned than the one on the
@@ -598,14 +614,22 @@ class MembershipModel:
                                          "e %.2f, PA %.0f deg.", probability.sum(), trial.half_light_radius,
                                          trial.ellipticity, trial.position_angle)
                             sky, sky_source = trial, "em-fit"
+                            free_rejections = 0
                         else:
+                            free_rejections += 1
                             if sky_source == "em-fit":
+                                free_reversals += 1
                                 log.info("Free spatial profile rejected in the EM (%s): back to the %s shape.",
                                          problem, regions.source)
                             elif iteration == 2:
                                 log.info("Spatial profile kept fixed (%s shape, %.0f expected members): "
                                          "free fit rejected (%s).", regions.source, probability.sum(), problem)
                             sky, sky_source = fixed_sky.copy(), regions.source
+                            if free_rejections >= cfg.refit_max_rejections or free_reversals >= cfg.refit_max_reversals:
+                                free_given_up = True
+                                log.info("Free spatial profile given up after %d rejections in a row and %d adoptions "
+                                         "followed by a rejection: the %s shape is kept for the rest of the EM.",
+                                         free_rejections, free_reversals, regions.source)
                 else:
                     if sky_source == "em-fit":        # too few expected members now: back to the fixed shape
                         sky, sky_source = fixed_sky.copy(), regions.source
