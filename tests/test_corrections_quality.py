@@ -48,11 +48,15 @@ def test_error_inflation_by_solution_type():
     table = inflate_astrometric_errors(make_table(), DR3)
     assert np.isclose(table["pmra_error"][0], 0.02 * 1.05)
     assert np.isclose(table["pmra_error"][1], 0.1 * 1.22)
+    # DR4: the six-parameter solutions (code 95) are inflated, with their own factor for the parallaxes; code 31
+    # (source environment analysis) is not
     table_dr4 = inflate_astrometric_errors(make_table(), DR4)
-    assert (table_dr4["error_inflation"] == 1.0).all()
+    assert table_dr4["error_inflation"].tolist() == [1.0, DR4.error_inflation_6p, 1.0]
+    assert table_dr4["error_inflation_parallax"].tolist() == [1.0, DR4.error_inflation_parallax_6p, 1.0]
+    assert 1.04 < DR4.error_inflation_parallax_6p < DR4.error_inflation_6p < 1.08 and DR4.error_inflation_5p is None
 
 
-def test_zero_point_skipped_for_dr4():
+def test_zero_point_skipped_without_the_dr4_bias_column():
     table = apply_parallax_zero_point(make_table(), DR4)
     assert (table["parallax_zero_point"] == 0).all()
     assert (table["parallax"] == table["parallax_raw"]).all()
@@ -94,3 +98,107 @@ def test_release_registry():
         register_release(custom)
     with pytest.raises(KeyError):
         get_release("dr9")
+
+
+def test_dr4_parallax_bias_is_subtracted():
+    table = make_table()
+    table["tentative_parallax_bias"] = [-0.046, np.nan, -0.050]
+    out = apply_parallax_zero_point(table, DR4)
+    assert np.isclose(out["parallax"].iloc[0], table["parallax"].iloc[0] + 0.046)
+    assert np.isclose(out["parallax"].iloc[1], table["parallax"].iloc[1])           # no value: left as listed
+    assert np.isclose(out["parallax_zero_point"].iloc[2], -0.050)
+
+
+def test_dr4_quality_without_excess_noise_significance():
+    """DR4 has no astrometric_excess_noise_sig: the screening must not need it, and must use the DR4 fields."""
+    table = make_table().drop(columns=["astrometric_excess_noise_sig"])
+    table["ruwe"] = [1.0, 1.2, 1.0]
+    table["visibility_periods_used"] = [15, 15, 15]
+    table["unreliable_astrometry"] = ["False", "False", "True"]
+    table["astrometric_gof_al"] = [0.4, 6.0, 2.0]
+    table["ipd_gof_harmonic_amplitude"] = [0.05, 0.1, 0.1]
+    # astrometric_gof_al > 3 is rejected; RUWE (1.2 in the second row) is not used; the flag is only a warning
+    assert astrometric_quality(table, DR4.quality).tolist() == [True, False, True]
+    strict = DR4.quality.__class__(ruwe_max=1.15, astrometric_excess_noise_sig_max=None, astrometric_gof_al_max=3.0,
+                                   reject_unreliable_astrometry=True)
+    assert astrometric_quality(table, strict).tolist() == [True, False, False]
+    # without astrometric_gof_al in the table, the RUWE limit of the release applies
+    assert astrometric_quality(table.drop(columns=["astrometric_gof_al"]), DR4.quality).tolist() == [True, False, True]
+    assert astrometric_quality(table.assign(ruwe=[1.0, 1.0, 1.2]).drop(columns=["astrometric_gof_al"]), DR4.quality).tolist() == [True, True, False]
+    # DR3 keeps its own corrections and thresholds
+    assert DR3.quality.ruwe_max == 1.4 and DR3.quality.astrometric_excess_noise_sig_max == 2.0 and DR3.error_inflation_6p == 1.22
+    assert DR3.quality.ipd_gof_harmonic_amplitude_max == 0.2 and DR3.quality.visibility_periods_min == 9
+    # calibration on the DR4 data: a large-scale and a small-scale term in each covariance, far below those of DR3
+    for kind in ("pm", "parallax"):
+        terms = getattr(DR4.angular_covariance, kind)
+        assert len(terms) == 2 and terms[0][1] > 1.0 > terms[1][1]
+        assert DR4.angular_covariance.zero(kind) < 0.1 * DR3.angular_covariance.zero(kind)
+    assert DR4.systematics.pmra == DR4.systematics.pmdec and 0.002 < DR4.systematics.pmra < 0.01
+    assert np.isclose(DR4.systematics.parallax, np.sqrt(DR4.angular_covariance.zero("parallax")), atol=5e-4)
+    # the pattern of the acceleration of the solar system is given for DR4 only (DR3 keeps its behaviour)
+    assert DR3.solar_acceleration is None and DR4.solar_acceleration == (0.00583, 268.5, -32.2)
+    assert DR4.quality.ipd_gof_harmonic_amplitude_max == 2.0 and DR4.quality.visibility_periods_min == 8
+    assert "astrometric_excess_noise_sig" not in DR4.columns and "tentative_parallax_bias" in DR4.columns
+    assert DR4.quasar_table == "gaiadr4.qso_candidates"
+
+
+def test_dr4_columns_follow_the_archive_data_model():
+    """gaiadr4.gaia_source (2 December 2026): astrometric_params, no excess noise significance, no flux excess factor."""
+    from getgaia.corrections import harmonise_columns
+    for absent in ("astrometric_params_solved", "astrometric_excess_noise_sig", "phot_bp_rp_excess_factor"):
+        assert absent not in DR4.columns and absent in DR3.columns
+    for present in ("astrometric_params", "astrometry_origin", "phot_g_mean_flux", "phot_bp_mean_flux", "phot_rp_mean_flux"):
+        assert present in DR4.columns
+    table = make_table().drop(columns=["astrometric_params_solved", "phot_bp_rp_excess_factor"])
+    table["astrometric_params"] = [95, 95, 31]
+    table["phot_g_mean_flux"], table["phot_bp_mean_flux"], table["phot_rp_mean_flux"] = [100.0, 200.0, 0.0], [40.0, 90.0, 1.0], [80.0, 170.0, 1.0]
+    out = harmonise_columns(table)
+    assert out["astrometric_params_solved"].tolist() == [95, 95, 31]
+    assert np.allclose(out["phot_bp_rp_excess_factor"][:2], [1.2, 1.3]) and np.isnan(out["phot_bp_rp_excess_factor"][2])
+    # the six-parameter factor of a release applies to the DR4 code 95, and require_5p does not empty the sample
+    inflated = inflate_astrometric_errors(out, DR4.with_changes(name="dr4inflated", error_inflation_6p=1.2))
+    assert inflated["error_inflation"].tolist() == [1.2, 1.2, 1.0]
+    assert astrometric_quality(out, QualityThresholds(), require_5p=True).sum() == astrometric_quality(out, QualityThresholds()).sum()
+    # a DR3 table is left as it is
+    assert harmonise_columns(make_table()).equals(make_table())
+
+
+def test_parallax_errors_can_have_their_own_inflation():
+    """A release may give one factor for the proper motions and another for the parallaxes."""
+    release = DR3.with_changes(name="dr3two", error_inflation_parallax_5p=1.02, error_inflation_parallax_6p=1.10)
+    raw, out = make_table(), inflate_astrometric_errors(make_table(), release)
+    assert np.allclose(out["pmra_error"] / raw["pmra_error"], [1.05, 1.22, 1.05])
+    assert np.allclose(out["parallax_error"] / raw["parallax_error"], [1.02, 1.10, 1.02])
+    assert out["error_inflation"].tolist() == [1.05, 1.22, 1.05] and out["error_inflation_parallax"].tolist() == [1.02, 1.10, 1.02]
+    # without them the parallaxes take the factor of the proper motions, as before
+    same = inflate_astrometric_errors(make_table(), DR3)
+    assert np.allclose(same["error_inflation_parallax"], same["error_inflation"])
+    assert np.allclose(same["parallax_error"] / raw["parallax_error"], [1.05, 1.22, 1.05])
+
+
+def test_solar_acceleration_pattern():
+    """mu = g - (g.u) u: zero towards the acceleration and away from it, the full amplitude at 90 degrees."""
+    from getgaia.corrections import solar_acceleration_pattern
+    release = DR3.with_changes(name="dr3glide", solar_acceleration=(0.006, 268.5, -32.2))
+    for ra, dec in ((268.5, -32.2), (88.5, 32.2)):
+        assert np.allclose(np.hypot(*solar_acceleration_pattern(ra, dec, release)), 0.0, atol=1e-12)
+    rng = np.random.default_rng(0)
+    ra, dec = rng.uniform(0, 360, 500), np.rad2deg(np.arcsin(rng.uniform(-1, 1, 500)))
+    pmra, pmdec = solar_acceleration_pattern(ra, dec, release)
+    u = np.column_stack([np.cos(np.deg2rad(dec)) * np.cos(np.deg2rad(ra)), np.cos(np.deg2rad(dec)) * np.sin(np.deg2rad(ra)), np.sin(np.deg2rad(dec))])
+    g = 0.006 * np.array([np.cos(np.deg2rad(-32.2)) * np.cos(np.deg2rad(268.5)), np.cos(np.deg2rad(-32.2)) * np.sin(np.deg2rad(268.5)), np.sin(np.deg2rad(-32.2))])
+    assert np.allclose(np.hypot(pmra, pmdec), 0.006 * np.sqrt(1 - (u @ g / 0.006) ** 2))          # g sin(angle to the apex)
+    assert np.isclose(np.hypot(pmra, pmdec).max(), 0.006, rtol=2e-3)
+    # sources move towards the direction of the acceleration: positive pmra just west of it (smaller ra) on its parallel
+    assert solar_acceleration_pattern(258.5, -32.2, release)[0] > 0 > solar_acceleration_pattern(278.5, -32.2, release)[0]
+    assert np.all(np.array(solar_acceleration_pattern(ra, dec, DR3)) == 0)                       # no pattern given: nothing
+
+
+def test_inverse_tangent_plane():
+    from getgaia.geometry import inverse_tangent_plane, tangent_plane
+    rng = np.random.default_rng(1)
+    for ra0, dec0 in ((10.0, 20.0), (359.5, -70.0), (120.0, 89.0)):
+        x, y = rng.uniform(-4, 4, 200), rng.uniform(-4, 4, 200)
+        ra, dec = inverse_tangent_plane(x, y, ra0, dec0)
+        xx, yy = tangent_plane(ra, dec, ra0, dec0)
+        assert np.allclose(xx, x, atol=1e-9) and np.allclose(yy, y, atol=1e-9)

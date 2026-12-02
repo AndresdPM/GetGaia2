@@ -27,6 +27,23 @@ def tangent_plane(ra, dec, ra0, dec0):
     return x * RAD2DEG, y * RAD2DEG
 
 
+def inverse_tangent_plane(x, y, ra0, dec0):
+    """
+    Sky coordinates ``(ra, dec)`` in degrees of the standard coordinates
+    ``(x, y)`` (degrees) of a gnomonic projection around ``(ra0, dec0)``:
+    the inverse of :func:`tangent_plane`.
+    """
+    x = np.asarray(x, dtype=float) * DEG2RAD
+    y = np.asarray(y, dtype=float) * DEG2RAD
+    a0, d0 = ra0 * DEG2RAD, dec0 * DEG2RAD
+    centre = np.array([np.cos(d0) * np.cos(a0), np.cos(d0) * np.sin(a0), np.sin(d0)])
+    east = np.array([-np.sin(a0), np.cos(a0), 0.0])
+    north = np.array([-np.sin(d0) * np.cos(a0), -np.sin(d0) * np.sin(a0), np.cos(d0)])
+    p = centre + x[..., None] * east + y[..., None] * north
+    p = p / np.linalg.norm(p, axis=-1, keepdims=True)
+    return np.mod(np.arctan2(p[..., 1], p[..., 0]) * RAD2DEG, 360.0), np.arcsin(np.clip(p[..., 2], -1, 1)) * RAD2DEG
+
+
 def angular_separation(ra1, dec1, ra2, dec2):
     """Great-circle distance in degrees (Vincenty formula, numerically stable)."""
     ra1 = np.asarray(ra1, dtype=float) * DEG2RAD

@@ -22,8 +22,8 @@ import pandas as pd
 from . import __version__
 from .archive import ConeRegion, QueryFilters, build_query, download, login, logout
 from .names import TERMS, upgrade_catalogue, upgrade_summary
-from .corrections import apply_corrections
-from .geometry import angular_separation, tangent_plane
+from .corrections import apply_corrections, solar_acceleration_pattern
+from .geometry import angular_separation, inverse_tangent_plane, tangent_plane
 from .membership import MembershipConfig, MembershipModel, MembershipResult
 from .quality import quality_flags
 from .quasars import QuasarSystematics, download_quasars, estimate_quasar_systematics, systematic_field
@@ -419,8 +419,28 @@ def localise_quasars(config: PipelineConfig, quasars: Optional[pd.DataFrame], ta
                     "scatter of the cone.", release.name)
         return analyse_quasars(config, quasars)
     xq, yq = tangent_plane(quasars["ra"].to_numpy(), quasars["dec"].to_numpy(), target.ra, target.dec)
-    return systematic_field(quasars, xq, yq, release.angular_covariance, x_obj, y_obj, weights,
-                            use_parallax=config.membership.use_parallax, radius=radius)
+    if release.solar_acceleration is None:
+        return systematic_field(quasars, xq, yq, release.angular_covariance, x_obj, y_obj, weights,
+                                use_parallax=config.membership.use_parallax, radius=radius)
+    # The acceleration of the solar system gives every source a known apparent motion, which changes across a
+    # large field. It is removed from the quasars, so that the interpolation only has to follow the systematic
+    # errors, and its value over the footprint of the system is part of the offset that is subtracted.
+    quasars = quasars.copy()
+    pattern = solar_acceleration_pattern(quasars["ra"].to_numpy(), quasars["dec"].to_numpy(), release)
+    quasars["pmra"], quasars["pmdec"] = quasars["pmra"] - pattern[0], quasars["pmdec"] - pattern[1]
+    result = systematic_field(quasars, xq, yq, release.angular_covariance, x_obj, y_obj, weights,
+                              use_parallax=config.membership.use_parallax, radius=radius)
+    ra_obj, dec_obj = inverse_tangent_plane(np.atleast_1d(x_obj), np.atleast_1d(y_obj), target.ra, target.dec)
+    w = np.ones(len(ra_obj)) if weights is None else np.atleast_1d(np.asarray(weights, dtype=float))
+    at_system = dict(zip(("pmra", "pmdec"), (float(np.sum(w * p) / np.sum(w))
+                                             for p in solar_acceleration_pattern(ra_obj, dec_obj, release))))
+    result.acceleration = np.array([at_system.get(name, 0.0) for name in result.labels])
+    result.offset = result.offset + result.acceleration
+    if result.local_offset is not None:
+        result.local_offset = result.local_offset + result.acceleration
+    log.info("Acceleration of the solar system at the system: pmra %+.4f, pmdec %+.4f mas/yr (included in the "
+             "offset of the reference frame).", at_system["pmra"], at_system["pmdec"])
+    return result
 
 
 def footprint_weights(table: pd.DataFrame, result: MembershipResult, member: np.ndarray) -> tuple:

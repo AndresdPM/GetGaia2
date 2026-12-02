@@ -60,30 +60,60 @@ def apply_parallax_zero_point(table: pd.DataFrame, release: GaiaRelease) -> pd.D
 def inflate_astrometric_errors(table: pd.DataFrame, release: GaiaRelease) -> pd.DataFrame:
     """
     Multiply the parallax and proper-motion errors by the release's
-    inflation factors (5- and 6-parameter solutions). The factor used is
-    stored in ``error_inflation``.
+    inflation factors (5- and 6-parameter solutions). The factor of the
+    proper motions is stored in ``error_inflation`` and that of the
+    parallaxes in ``error_inflation_parallax``; they are the same unless
+    the release gives its own factors for the parallaxes
+    (``error_inflation_parallax_5p``, ``error_inflation_parallax_6p``).
     """
     table = table.copy()
-    if release.error_inflation_5p is None and release.error_inflation_6p is None:
+    factors = {31: (release.error_inflation_5p, release.error_inflation_parallax_5p),
+               95: (release.error_inflation_6p, release.error_inflation_parallax_6p)}
+    if all(f is None for pair in factors.values() for f in pair):
         log.info("No error inflation factors for %s; errors left as listed.", release.name)
         table["error_inflation"] = 1.0
+        table["error_inflation_parallax"] = 1.0
         return table
     solved = table["astrometric_params_solved"].to_numpy()
-    factor = np.ones(len(table))
-    if release.error_inflation_5p is not None:
-        factor[solved == 31] = release.error_inflation_5p
-    if release.error_inflation_6p is not None:
-        factor[solved == 95] = release.error_inflation_6p
-    for column in ("parallax_error", "pmra_error", "pmdec_error"):
+    factor, factor_parallax = np.ones(len(table)), np.ones(len(table))
+    for code, (pm, parallax) in factors.items():
+        if pm is not None:
+            factor[solved == code] = pm
+        if parallax is not None or pm is not None:
+            factor_parallax[solved == code] = parallax if parallax is not None else pm
+    table["parallax_error"] = table["parallax_error"] * factor_parallax
+    for column in ("pmra_error", "pmdec_error"):
         table[column] = table[column] * factor
     table["error_inflation"] = factor
+    table["error_inflation_parallax"] = factor_parallax
     return table
+
+
+def solar_acceleration_pattern(ra, dec, release: GaiaRelease) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Proper motion (mas/yr, in right ascension and declination) that the
+    acceleration of the Solar System barycentre adds to a source at
+    ``(ra, dec)`` (degrees): ``mu = g - (g . u) u``, with ``g`` the vector of
+    ``release.solar_acceleration`` and ``u`` the direction of the source. It
+    does not depend on the distance of the source. Zeros when the release
+    does not give the pattern.
+    """
+    ra, dec = np.asarray(ra, dtype=float), np.asarray(dec, dtype=float)
+    if release.solar_acceleration is None:
+        return np.zeros_like(ra), np.zeros_like(dec)
+    amplitude, ra_g, dec_g = release.solar_acceleration
+    a0, d0 = np.deg2rad(ra_g), np.deg2rad(dec_g)
+    gx, gy, gz = amplitude * np.cos(d0) * np.cos(a0), amplitude * np.cos(d0) * np.sin(a0), amplitude * np.sin(d0)
+    a, d = np.deg2rad(ra), np.deg2rad(dec)
+    pmra = -gx * np.sin(a) + gy * np.cos(a)
+    pmdec = -gx * np.cos(a) * np.sin(d) - gy * np.sin(a) * np.sin(d) + gz * np.cos(d)
+    return pmra, pmdec
 
 
 def add_flux_excess(table: pd.DataFrame, release: GaiaRelease) -> pd.DataFrame:
     """Add the colour-corrected flux excess factor ``corrected_flux_excess_factor`` (C*)."""
     table = table.copy()
-    if release.flux_excess_correction is None:
+    if release.flux_excess_correction is None or "phot_bp_rp_excess_factor" not in table:
         log.info("No flux-excess calibration for %s.", release.name)
         table["corrected_flux_excess_factor"] = np.nan
         return table
@@ -92,9 +122,30 @@ def add_flux_excess(table: pd.DataFrame, release: GaiaRelease) -> pd.DataFrame:
     return table
 
 
+def harmonise_columns(table: pd.DataFrame) -> pd.DataFrame:
+    """
+    Give the columns that a release names differently, or does not list, the
+    names used by the rest of the package. In Gaia DR4 the code of the
+    astrometric solution is ``astrometric_params`` (copied to
+    ``astrometric_params_solved``) and the BP/RP flux excess factor is not
+    in ``gaia_source``: it is recomputed from its definition,
+    ``(phot_bp_mean_flux + phot_rp_mean_flux) / phot_g_mean_flux``.
+    """
+    table = table.copy()
+    if "astrometric_params_solved" not in table and "astrometric_params" in table:
+        table["astrometric_params_solved"] = table["astrometric_params"]
+    fluxes = ("phot_bp_mean_flux", "phot_rp_mean_flux", "phot_g_mean_flux")
+    if "phot_bp_rp_excess_factor" not in table and all(c in table for c in fluxes):
+        bp, rp, g = (pd.to_numeric(table[c], errors="coerce").to_numpy(dtype=float) for c in fluxes)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            table["phot_bp_rp_excess_factor"] = np.where(g > 0, (bp + rp) / g, np.nan)
+    return table
+
+
 def apply_corrections(table: pd.DataFrame, release: GaiaRelease, zero_point: bool = True,
                       inflate_errors: bool = True) -> pd.DataFrame:
     """Apply every correction in the recommended order."""
+    table = harmonise_columns(table)
     table = add_magnitude_errors(table)
     table = add_flux_excess(table, release)
     if zero_point:

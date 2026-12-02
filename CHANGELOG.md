@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+* **Gaia DR4** (`--release dr4`), checked against the archive on the day of the
+  release (2 December 2026) and calibrated on its data. DR3 keeps its own
+  corrections and thresholds.
+  * Columns of `gaiadr4.gaia_source`: `astrometric_params` (copied to
+    `astrometric_params_solved`), no `astrometric_excess_noise_sig`, no
+    `phot_bp_rp_excess_factor` (recomputed from the fluxes), plus
+    `astrometry_origin`, `unreliable_astrometry`, `tentative_parallax_bias`,
+    `astrometric_gof_al` and other quality fields.
+  * Parallax bias: `tentative_parallax_bias` of the catalogue, subtracted
+    (Lindegren et al. 2026).
+  * Screening: `astrometric_gof_al` <= 3 in place of RUWE and of the excess
+    noise significance (Hernández et al. 2026), `ipd_gof_harmonic_amplitude`
+    <= 2, at least 8 visibility periods. No flux-excess screening.
+  * Error inflation measured with 2.4 million quasars of Gaia-CRF4: 1.057 for
+    the proper motions and 1.050 for the parallaxes of the six-parameter
+    solutions. A release can now give the parallaxes their own factors
+    (`error_inflation_parallax_5p`, `error_inflation_parallax_6p`); the
+    catalogue has the new column `error_inflation_parallax`.
+  * Angular covariance and floors measured with the same quasars and with
+    members of globular clusters, outside crowded regions: proper motions
+    4.0 (muas/yr)^2 with a 13 deg scale plus 6.6 with 0.24 deg; parallaxes
+    8.7 muas^2 with 5 deg plus 3.5 with 0.3 deg; floors of 5.4 muas/yr and
+    3.5 muas per source.
+  * Acceleration of the solar system (new `solar_acceleration` of a release;
+    DR4: 5.83 muas/yr towards (268.5, -32.2) deg, Gaia Collaboration, Klioner
+    et al. 2026). This apparent motion of every source is removed from the
+    quasars before their systematics are interpolated to the system, and its
+    value over the footprint of the system is part of the offset of the
+    reference frame (`<q>_solar_acceleration` in the `quasars` block).
+* The quasars of a field are downloaded in pages. Without `TOP` the archive
+  cuts a synchronous query at 2000 rows without warning, so fields with more
+  quasars than that were incomplete (a cached list of exactly 2000 quasars is
+  downloaded again).
+
 * **Output names made consistent and self-explanatory** (summary keys and
   catalogue columns; see `docs/manual/`). A measured quantity is
   `<quantity>_<what>`: `pmra_systemic`, `pmra_systemic_error_statistical`

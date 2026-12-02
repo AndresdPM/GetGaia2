@@ -82,3 +82,58 @@ def test_systematic_field_recovers_local_offset():
     assert np.allclose(result.systematic_covariance(corrected=True), result.local_cov)
     summary = result.to_dict()
     assert summary["method"] == "gaussian process" and "pmra_offset_local" in summary
+
+
+def test_quasar_download_is_paged(monkeypatch, tmp_path):
+    """Without TOP the synchronous interface cuts a result at 2000 rows: the quasars come in ordered pages."""
+    import pandas as pd
+    from getgaia import quasars as Q
+    ids = list(range(1, 4501))
+    seen = []
+
+    def fake_query(query, synchronous=False, **kwargs):
+        seen.append(query)
+        assert "SELECT TOP 2000 " in query and query.rstrip().endswith("ORDER BY g.source_id")
+        after = int(query.split("g.source_id > ")[1].split()[0]) if "g.source_id > " in query else 0
+        return pd.DataFrame({"source_id": [i for i in ids if i > after][:2000]})
+
+    monkeypatch.setattr(Q, "run_query", fake_query)
+    monkeypatch.setattr(Q, "healpix_ranges", lambda release, region: None)
+    monkeypatch.setattr(Q, "QUASAR_PAGE", 2000)
+    table = Q.download_quasars(DR3, ConeRegion(40.0, -34.45, 2.0), cache_dir=tmp_path)
+    assert table["source_id"].tolist() == ids and len(seen) == 3
+    # a cache of exactly 2000 rows (the cut of an unpaged query) is not trusted
+    path = next(tmp_path.glob("quasars_*.csv"))
+    pd.DataFrame({"source_id": ids[:2000]}).to_csv(path, index=False)
+    assert len(Q.download_quasars(DR3, ConeRegion(40.0, -34.45, 2.0), cache_dir=tmp_path)) == 4500
+
+
+def test_solar_acceleration_is_removed_before_the_interpolation_and_added_to_the_offset():
+    """With the pattern of a release, the quasars are interpolated without it and the offset includes its value
+    at the system: quasars that only carry the pattern give exactly that offset."""
+    import pandas as pd
+    from getgaia.corrections import solar_acceleration_pattern
+    from getgaia.pipeline import PipelineConfig, localise_quasars
+    from getgaia.releases import register_release
+    from getgaia.targets import Target
+    release = DR3.with_changes(name="dr3accel", solar_acceleration=(0.2, 268.5, -32.2))       # exaggerated amplitude
+    register_release(release, overwrite=True)
+    rng = np.random.default_rng(3)
+    n, ra0, dec0 = 800, 40.0, -34.0
+    ra, dec = ra0 + rng.uniform(-3, 3, n) / np.cos(np.deg2rad(dec0)), dec0 + rng.uniform(-3, 3, n)
+    pattern = solar_acceleration_pattern(ra, dec, release)
+    err = 0.05
+    quasars = pd.DataFrame({"ra": ra, "dec": dec, "pmra": pattern[0] + err * rng.normal(size=n), "pmdec": pattern[1] + err * rng.normal(size=n),
+                            "parallax": err * rng.normal(size=n), "pmra_error": err, "pmdec_error": err, "parallax_error": err,
+                            "parallax_pmra_corr": 0.0, "parallax_pmdec_corr": 0.0, "pmra_pmdec_corr": 0.0})
+    config = PipelineConfig(name="test", release="dr3accel")
+    target = Target(name="test", ra=ra0, dec=dec0)
+    result = localise_quasars(config, quasars, target, np.zeros(1), np.zeros(1), np.ones(1), radius=3.0)
+    expected = np.array(solar_acceleration_pattern(ra0, dec0, release))
+    i, j = result.labels.index("pmra"), result.labels.index("pmdec")
+    assert np.allclose(result.acceleration[[i, j]], expected, atol=1e-9)
+    assert np.allclose(result.correction[[i, j]], expected, atol=4 * err / np.sqrt(n) + 0.01)
+    assert "pmra_solar_acceleration" in result.to_dict()
+    # without the pattern in the release the same quasars give the same offset through the interpolation alone, less exactly
+    plain = localise_quasars(PipelineConfig(name="test", release="dr3"), quasars, target, np.zeros(1), np.zeros(1), np.ones(1), radius=3.0)
+    assert plain.acceleration is None and np.all(np.abs(plain.correction[[i, j]]) <= np.abs(expected) + 0.02)

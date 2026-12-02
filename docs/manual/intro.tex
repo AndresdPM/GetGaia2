@@ -14,7 +14,7 @@ Every step is a function that can also be called from Python (Sect.~\ref{sec:api
 
 \begin{itemize}[nosep]
 \item Angles are in degrees, proper motions in \masyr{}, parallaxes in mas, velocities in \kms{}, magnitudes in mag. $\mu_{\alpha*} = \mu_\alpha \cos\delta$ throughout (\col{pmra} of \emph{Gaia}).
-\item Positions and proper motions are those of the release (ICRS, reference epoch J2016.0 for DR3); \getgaia{} never changes them. It does change the listed \col{parallax} (zero point subtracted) and the listed astrometric errors (inflated), keeping the originals as described in Sect.~\ref{sec:cols}.
+\item Positions and proper motions are those of the release (ICRS, reference epoch J2016.0 for DR3 and J2017.5 for DR4); \getgaia{} never changes them. It does change the listed \col{parallax} (zero point subtracted) and the listed astrometric errors (inflated), keeping the originals as described in Sect.~\ref{sec:cols}.
 \item A \emph{member} is a star whose membership probability is at or above the threshold (\opt{--threshold}) and that passes the quality screening (unless \opt{--no-quality-cut}). Probabilities are evaluated for every downloaded star with full astrometry, whether or not it passes the screening.
 \item ``The paper'' is del Pino (2026, arXiv:2611.07227). Section numbers refer to it.
 \item Option names are given in their command-line form (\opt{--max-gmag}); the corresponding field of \code{PipelineConfig} or \code{MembershipConfig} (\cfg{max_gmag}) is listed next to it. Options without a command-line form are available from Python only.

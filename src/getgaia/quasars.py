@@ -45,13 +45,18 @@ from . import xd
 log = logging.getLogger(__name__)
 
 
+QUASAR_PAGE = 20_000        # rows per query: without TOP the synchronous interface returns 2000 rows at most
+
+
 def build_quasar_query(release: GaiaRelease | str, region: ConeRegion, max_gmag: Optional[float] = 21.0,
-                       ranges: Sequence[tuple[int, int]] | None = None) -> str:
+                       ranges: Sequence[tuple[int, int]] | None = None, top: Optional[int] = None,
+                       after: Optional[int] = None) -> str:
     """
     ADQL query returning the Gaia astrometry of the quasars in ``region``.
     ``ranges`` are optional ``source_id`` intervals (see
     :func:`getgaia.archive.healpix_ranges`) that keep the join on the
-    primary-key index in dense fields.
+    primary-key index in dense fields. ``top`` and ``after`` page the result
+    (``TOP top`` rows ordered by ``source_id``, after the given identifier).
     """
     release = get_release(release)
     if release.quasar_table is None:
@@ -65,8 +70,11 @@ def build_quasar_query(release: GaiaRelease | str, region: ConeRegion, max_gmag:
         conditions.append(f"g.phot_g_mean_mag < {max_gmag:.4f}")
     if release.quasar_condition:
         conditions.append(release.quasar_condition)
-    return (f"SELECT {columns}\nFROM {release.table} AS g\nJOIN {release.quasar_table} AS q USING (source_id)\n"
-            "WHERE " + "\n  AND ".join(conditions))
+    if after is not None:
+        conditions.append(f"g.source_id > {int(after)}")
+    select = "SELECT" if top is None else f"SELECT TOP {int(top)}"
+    return (f"{select} {columns}\nFROM {release.table} AS g\nJOIN {release.quasar_table} AS q USING (source_id)\n"
+            "WHERE " + "\n  AND ".join(conditions) + ("\nORDER BY g.source_id" if top is not None else ""))
 
 
 def download_quasars(release: GaiaRelease | str, region: ConeRegion, max_gmag: Optional[float] = 21.0,
@@ -75,15 +83,28 @@ def download_quasars(release: GaiaRelease | str, region: ConeRegion, max_gmag: O
     query = build_quasar_query(release, region, max_gmag)
     path = Path(cache_dir) / f"quasars_{cache_key(query)}.csv" if cache_dir is not None else None
     if path is not None and resume and path.exists():
-        log.info("Quasars loaded from cache (%s).", path.name)
-        return pd.read_csv(path)
+        cached = pd.read_csv(path)
+        if len(cached) != 2000:
+            log.info("Quasars loaded from cache (%s).", path.name)
+            return cached
+        # 2000 rows is where the archive cuts a synchronous query without TOP: a cache written before the
+        # download was paged may be incomplete, so it is downloaded again.
+        log.warning("Cached quasars (%s) have exactly 2000 rows, the limit of an unpaged query: downloading again.", path.name)
     log.info("Downloading the quasars within %.2f deg...", region.radius)
     try:
         ranges = healpix_ranges(release, region)
     except Exception as exc:
         log.warning("HEALPix pixel query failed (%s): querying the quasars without source_id intervals.", exc)
         ranges = None
-    table = run_query(build_quasar_query(release, region, max_gmag, ranges=ranges), synchronous=True)
+    pages, after = [], None
+    while True:                                     # keyset pagination, as in getgaia.archive.download
+        page = run_query(build_quasar_query(release, region, max_gmag, ranges=ranges, top=QUASAR_PAGE, after=after),
+                         synchronous=True)
+        pages.append(page)
+        if len(page) < QUASAR_PAGE:
+            break
+        after = int(page["source_id"].max())
+    table = pd.concat(pages, ignore_index=True) if len(pages) > 1 else pages[0]
     log.info("%d quasars with astrometry.", len(table))
     if path is not None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -113,6 +134,9 @@ class QuasarSystematics:
     local_cov: Optional[np.ndarray] = None       # posterior covariance (what the quasars leave)
     prior_cov: Optional[np.ndarray] = None       # prior covariance over the footprint (all-sky floor)
     radius: float = field(default=np.nan)        # radius (deg) of the quasar field
+    # Pattern of the acceleration of the solar system at the system (follows ``labels``), when the release gives
+    # it: it was removed from the quasars before the fit and is included in ``offset`` and ``local_offset``.
+    acceleration: Optional[np.ndarray] = None
     used: Optional[np.ndarray] = field(default=None, repr=False)   # mask of the quasars kept
 
     @property
@@ -180,6 +204,8 @@ class QuasarSystematics:
                 out[f"{name}_offset_local"] = float(self.local_offset[i])
                 out[f"{name}_offset_local_error"] = float(self.local_offset_error[i])
                 out[f"{name}_offset_local_prior_error"] = float(np.sqrt(self.prior_cov[i, i]))
+            if self.acceleration is not None:
+                out[f"{name}_solar_acceleration"] = float(self.acceleration[i])
         out["offset_field_covariance"] = self.offset_cov.tolist()
         out["scatter_field_covariance"] = self.dispersion_cov.tolist()
         if self.local_offset is not None:

@@ -22,14 +22,35 @@ def astrometric_quality(table: pd.DataFrame, thresholds: QualityThresholds,
     RUWE, image-parameter-determination harmonic amplitude (blends),
     number of visibility periods and significance of the excess noise.
     """
-    good = (
-        (table["ruwe"] <= thresholds.ruwe_max)
-        & (table["ipd_gof_harmonic_amplitude"] <= thresholds.ipd_gof_harmonic_amplitude_max)
-        & (table["visibility_periods_used"] >= thresholds.visibility_periods_min)
-        & (table["astrometric_excess_noise_sig"] <= thresholds.astrometric_excess_noise_sig_max)
-    )
+    good = pd.Series(True, index=table.index)
+    # Each criterion is applied when its field is in the table and its
+    # threshold is set: the fields differ between releases (for instance,
+    # astrometric_excess_noise_sig does not exist in DR4).
+    # astrometric_gof_al, when requested and available, replaces RUWE (both are functions of the same chi-square)
+    use_gof = thresholds.astrometric_gof_al_max is not None and "astrometric_gof_al" in table
+    criteria = (("ruwe", None if use_gof else thresholds.ruwe_max, "le"),
+                ("ipd_gof_harmonic_amplitude", thresholds.ipd_gof_harmonic_amplitude_max, "le"),
+                ("visibility_periods_used", thresholds.visibility_periods_min, "ge"),
+                ("astrometric_excess_noise_sig", thresholds.astrometric_excess_noise_sig_max, "le"),
+                ("astrometric_gof_al", thresholds.astrometric_gof_al_max, "le"))
+    for column, limit, sense in criteria:
+        if limit is None:
+            continue
+        if column not in table:
+            log.warning("%s is not in the table; that quality criterion is skipped.", column)
+            continue
+        good &= (table[column] <= limit) if sense == "le" else (table[column] >= limit)
+    if thresholds.reject_unreliable_astrometry and "unreliable_astrometry" in table:
+        # true / false / empty (not assessed): only the sources flagged as unreliable are rejected
+        flagged = table["unreliable_astrometry"].astype(str).str.strip().str.lower().isin(("true", "1", "t"))
+        good &= ~flagged
     if require_5p:
-        good &= table["astrometric_params_solved"] == 31
+        if "astrometric_params" in table:
+            # Gaia DR4: the global solution has no five-parameter solutions (code 31 marks there the
+            # solutions of another pipeline), so the request has no meaning and is ignored.
+            log.warning("require_5p ignored: the release has no five-parameter solutions of the global solution.")
+        else:
+            good &= table["astrometric_params_solved"] == 31
     return good.fillna(False).to_numpy(dtype=bool)
 
 

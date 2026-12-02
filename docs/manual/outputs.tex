@@ -46,8 +46,9 @@ The catalog holds the \emph{Gaia} columns downloaded, followed by the columns \g
 \col{corrected_flux_excess_factor} & $C^*$ of Riello et al.\ (2021): the flux excess factor minus its expected value at the star's color. Zero on average for well-behaved sources. \\
 \col{parallax_raw} & The parallax as listed by the archive (mas). \\
 \col{parallax_zero_point} & The zero point subtracted from it (mas); 0 where the calibration does not apply. \col{parallax} = \col{parallax_raw} $-$ \col{parallax_zero_point}. \\
-\col{error_inflation} & Factor by which \col{parallax_error}, \col{pmra_error} and \col{pmdec_error} were multiplied (DR3: 1.05 for 5-parameter, 1.22 for 6-parameter solutions, 1 otherwise). \\
-\col{clean_astrometry} & Passes the astrometric screening (RUWE, IPD harmonic amplitude, visibility periods, excess noise significance, and the 5-parameter requirement if asked). \\
+\col{error_inflation} & Factor by which \col{pmra_error} and \col{pmdec_error} were multiplied (DR3: 1.05 for 5-parameter, 1.22 for 6-parameter solutions; DR4: 1.057 for 6-parameter solutions; 1 otherwise). \\
+\col{error_inflation_parallax} & Factor by which \col{parallax_error} was multiplied (DR3: the same as \col{error_inflation}; DR4: 1.050 for 6-parameter solutions). \\
+\col{clean_astrometry} & Passes the astrometric screening (RUWE, IPD harmonic amplitude, visibility periods, excess noise significance, and the 5-parameter requirement if asked; in DR4, the goodness of fit \col{astrometric_gof_al} takes the place of RUWE and of the excess noise significance). \\
 \col{clean_photometry} & $|C^*|$ within the allowed scatter; false without a color. \\
 \col{clean_classification} & Not extragalactic: not a \emph{Gaia}-CRF quasar of the field and, when the DSC screening is on, below its probability threshold. \\
 \col{clean} & The three above. The model is fitted on the clean stars; a star must be clean to be flagged as member (unless \opt{--no-quality-cut}). \\

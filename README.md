@@ -202,14 +202,36 @@ tests on mock catalogs and the comparison with the literature.
 
 ## Gaia releases
 
-Gaia DR3 is the default. Everything release-specific (table, epoch,
-systematic floors, angular covariance of the reference frame, error
-inflation, flux-excess calibration, parallax zero point, quality thresholds,
-quasar table) lives in `getgaia/releases.py`. DR4 is pre-registered with
-the table name and epoch of the draft data model; its calibration values
-are empty and the corresponding steps are skipped with a warning until the
-DR4 papers are published. `register_release` adds or updates a release
+Gaia DR3 is the default; `--release dr4` selects Gaia DR4. Everything
+release-specific (table, columns, epoch, systematic floors, angular
+covariance of the reference frame, error inflation, flux-excess calibration,
+parallax zero point, quality thresholds, quasar table) lives in
+`getgaia/releases.py`, and `register_release` adds or updates a release
 without touching the rest of the code.
+
+The DR4 entry follows the data model of the archive and was calibrated on
+the DR4 data on the day of the release (2 December 2026):
+
+* The parallax bias (`tentative_parallax_bias`, Lindegren et al. 2026) and
+  the quality criteria (`astrometric_gof_al` <= 3 in place of RUWE,
+  Hernández et al. 2026) come from the papers of the release.
+* The error inflation (1.057 for the proper motions and 1.050 for the
+  parallaxes), the angular covariance and the floors were measured with 2.4
+  million quasars of Gaia-CRF4 and with member stars of globular clusters,
+  outside crowded regions. The inflation grows with crowding, so an analysis
+  that subtracts the errors (an internal velocity dispersion, for instance)
+  should fit its own factor.
+* The apparent motion that the acceleration of the solar system gives to
+  every source (5.83 muas/yr, Gaia Collaboration, Klioner et al. 2026) is
+  removed from the quasars, and its value at the system is part of the
+  correction of the reference frame.
+* DR4 has no flux excess factor in its main table: the photometric
+  screening is skipped.
+
+The calibration holds for the astrometry of the global solution
+(`astrometry_origin = 'all_source_astrometry'`); in the crowded fields of
+some globular clusters part of the sources carry crowded-field astrometry,
+which it does not cover.
 
 ## Tests
 
