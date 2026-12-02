@@ -55,6 +55,11 @@
   `--memory-budget` (85 % of the memory by default), the largest systems first;
   `--archive-slots` (16) and `--release` options; `--cache-from` now creates the
   missing cache directories so that one tree serves every batch and release.
+* List of Local Group systems (`examples/local_group_catalogue.py`): Leo
+  Minor I and Virgo II (Cerny et al. 2023) and the two candidate dwarf
+  galaxies found in UNIONS by Smith et al. (2026, arXiv:2611.34775), Boötes VI
+  and Draco III. `examples/run_tiers.py` takes the tier 2 distance of a dwarf
+  galaxy that the LVDB tables lack from that list.
 
 ## 2.0.0 (2026-10)
 

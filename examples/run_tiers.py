@@ -2,7 +2,8 @@
 Quality tiers: run every system of a batch with the least prior information that recovers it.
 
 Tier 1  position only (blind), finder at 3 sigma, distance from the data.
-Tier 2  position and the literature distance (velocity rule among the candidates, dispersion bound).
+Tier 2  position and the literature distance (velocity rule among the candidates, dispersion bound): that of the
+        LVDB or, for a dwarf galaxy missing from the LVDB tables, that of local_group_catalogue.py.
 Tier 3  literature proper motion (the informed batch, run beforehand with run_local_group.py).
 Tier 4  dedicated runs (structural parameters, dispersion cap, custom regions; run by hand).
 
@@ -98,7 +99,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--catalogue", choices=("dwarfs", "clusters"), default="dwarfs")
     ap.add_argument("--release", default="dr3", help="Gaia data release passed to every run (getgaia --release)")
-    ap.add_argument("--lvdb", help="LVDB directory: literature distances (tier 2) and proper motions")
+    ap.add_argument("--lvdb", help="LVDB directory: literature distances (tier 2) and proper motions; a dwarf galaxy "
+                                   "missing from it takes the distance of local_group_catalogue.py")
     ap.add_argument("--harris", help="Harris (1996, 2010 edition) catalogue CSV: distances of the globular clusters (Rsun)")
     ap.add_argument("--coords-from", required=True, help="batch directory whose summaries give the coordinates")
     ap.add_argument("--tier1-dir", required=True, help="existing blind batch (tier 1); systems run with an older "
@@ -146,6 +148,13 @@ def main(argv=None) -> int:
         systems = [n for n in systems if n in args.only]
     systems = [n for n in systems if n not in args.skip]
     lvdb = load_lvdb(args.lvdb) if args.lvdb else None
+    # Distances of the list of systems, for the dwarf galaxies that the LVDB tables lack (recent discoveries).
+    list_distance = {n: float(d) for n, d, _ in LOCAL_GROUP} if args.catalogue == "dwarfs" else {}
+    if lvdb is not None:
+        from_list = [n for n in systems if n in list_distance
+                     and not (key_of(n) in lvdb.index and np.isfinite(lvdb.loc[key_of(n), "distance"]))]
+        if from_list:
+            print(f"not in the LVDB, distance from the list of systems: {', '.join(from_list)}", flush=True)
 
     def coords_of(name):
         s = load_summary(coords_dir, label(name))
@@ -164,6 +173,8 @@ def main(argv=None) -> int:
             k = key_of(name)
             if k in lvdb.index and np.isfinite(lvdb.loc[k, "distance"]):
                 return float(lvdb.loc[k, "distance"])
+            if name in list_distance:
+                return list_distance[name]
         if harris is not None:
             hid = harris_aliases.get(name, name)
             if hid in harris.index and np.isfinite(harris.loc[hid, "Rsun"]):

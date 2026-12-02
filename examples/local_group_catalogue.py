@@ -11,10 +11,16 @@ very crowded systems (search/field radius in deg, magnitude limit).
 
 # (name, distance_kpc, overrides). Objects missing from Simbad are given
 # explicit coordinates (no_simbad=True; discovery papers). Leo Minor I and
-# Virgo II (2024 discoveries) are left out until Simbad lists them.
+# Virgo II take theirs, and their distances, from the Local Volume Database
+# (Cerny et al. 2023, ApJ 953, 1). Bootes VI and Draco III are the two
+# candidate dwarf galaxies found in UNIONS by Smith et al. (2026,
+# arXiv:2611.34775): positions, distances and proper motions from their
+# Table 2. The other two systems of that work, UNIONS 2 and UNIONS 3, are
+# not classified as galaxies and are left out.
 # pmra/pmdec overrides (mas/yr) are
 # literature values used when Simbad has none: MV20 = McConnachie & Venn
-# (2020), Pace+22 = Pace, Erkal & Li (2022); zero for distant systems.
+# (2020), Pace+22 = Pace, Erkal & Li (2022), Smith+26 = Smith et al. (2026);
+# zero for distant systems.
 LOCAL_GROUP = [
     # --- Milky Way satellites: Magellanic Clouds and Sagittarius -------
     ("LMC", 50, dict(search_radius=4.0, field_radius=6.0, max_gmag=18.5)),
@@ -35,6 +41,7 @@ LOCAL_GROUP = [
     ("Bootes III", 47, {}),
     ("Bootes IV", 209, {}),
     ("Bootes V", 100, {}),
+    ("Bootes VI", 110, dict(no_simbad=True, ra=235.912, dec=40.002, pmra=-0.3, pmdec=-0.1)),          # Smith+26
     ("Canes Venatici I", 218, dict(no_simbad=True, ra=202.0146, dec=33.5559, search_radius=0.4, pmra=-0.10, pmdec=-0.13)),            # MV20,
     ("Canes Venatici II", 160, dict(no_simbad=True, ra=194.2927, dec=34.3226, pmra=-0.11, pmdec=-0.37)),          # MV20,
     ("NAME Coma Dwarf Galaxy", 44, dict(pmra=0.47, pmdec=-1.72)),  # MV20,
@@ -43,6 +50,7 @@ LOCAL_GROUP = [
     ("Leo V", 178, {}),
     ("Leo T", 417, {}),
         ("Leo VI", 111, {}),
+    ("Leo Minor I", 82, dict(no_simbad=True, ra=164.261, dec=28.875)),
     ("Segue 1", 23, {}),
     ("Segue 2", 35, {}),
     ("Ursa Major I", 97, {}),
@@ -73,11 +81,13 @@ LOCAL_GROUP = [
     ("Aquarius II", 108, dict(pmra=-0.25, pmdec=0.52)),             # MV20,
     ("Aquarius III", 85, {}),
     ("Draco II", 20, {}),
+    ("Draco III", 130, dict(no_simbad=True, ra=280.267, dec=75.678, pmra=-0.1, pmdec=0.29)),          # Smith+26
     ("Sagittarius II", 70, {}),
     ("Triangulum II", 30, {}),
     ("Cetus II", 30, {}),
     ("Cetus III", 251, dict(no_simbad=True, ra=31.331, dec=-4.270)),
     ("Virgo I", 87, dict(no_simbad=True, ra=180.038, dec=-0.681)),
+    ("Virgo II", 72, dict(no_simbad=True, ra=225.059, dec=5.909)),
         ("Pegasus III", 215, {}),
     ("Pegasus IV", 90, {}),
     ("Hydra II", 134, {}),
