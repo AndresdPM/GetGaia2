@@ -31,6 +31,10 @@
     quasars before their systematics are interpolated to the system, and its
     value over the footprint of the system is part of the offset of the
     reference frame (`<q>_solar_acceleration` in the `quasars` block).
+* `--login` keeps the archive session for the whole run. It used to cover only
+  the download of the catalogue, so the quasars were still queried
+  anonymously and could be rejected when the queue of the anonymous users was
+  full ("maximum number of jobs allowed per user in the queue").
 * The quasars of a field are downloaded in pages. Without `TOP` the archive
   cuts a synchronous query at 2000 rows without warning, so fields with more
   quasars than that were incomplete (a cached list of exactly 2000 quasars is

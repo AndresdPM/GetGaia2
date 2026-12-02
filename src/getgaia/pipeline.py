@@ -340,14 +340,8 @@ def fetch_catalogue(config: PipelineConfig, target: Target, search_radius: float
         log.info("Loading cached raw catalogue %s", raw_path)
         return pd.read_csv(raw_path), query
 
-    if config.archive_login:
-        login()
-    try:
-        table = download(release, region, filters, cache_dir=config.workdir / "cache",
-                         max_rows=config.max_rows, workers=config.workers, resume=config.resume)
-    finally:
-        if config.archive_login:
-            logout()
+    table = download(release, region, filters, cache_dir=config.workdir / "cache",
+                     max_rows=config.max_rows, workers=config.workers, resume=config.resume)
     table.to_csv(raw_path, index=False)
     query_path.write_text(query)
     return table, query
@@ -526,6 +520,19 @@ def summarise(table: pd.DataFrame, result: MembershipResult, member: np.ndarray)
 
 def run(config: PipelineConfig, verbose: bool = False) -> PipelineResult:
     """Run the complete GetGaia pipeline for ``config``."""
+    if not config.archive_login:
+        return _run(config, verbose)
+    # One session for the whole run: the catalogue, its enlargements and the quasars are all queried with the
+    # quotas of the user (an anonymous query shares the queue of every anonymous user of the archive).
+    login()
+    try:
+        return _run(config, verbose)
+    finally:
+        logout()
+
+
+def _run(config: PipelineConfig, verbose: bool = False) -> PipelineResult:
+    """The pipeline of :func:`run`."""
     t_start = time.time()
     config.workdir.mkdir(parents=True, exist_ok=True)
     setup_logging(config.workdir / f"{config.label}.log", verbose)

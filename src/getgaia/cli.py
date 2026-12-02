@@ -45,7 +45,9 @@ def build_parser() -> argparse.ArgumentParser:
                       help="rows per archive query (synchronous pages ordered by source_id)")
     data.add_argument("--workers", type=int, default=4, help="concurrent archive queries")
     data.add_argument("--no-resume", action="store_true", help="ignore cached downloads")
-    data.add_argument("--login", action="store_true", help="log in to the Gaia archive")
+    data.add_argument("--login", action="store_true",
+                      help="log in to the Gaia archive for the whole run (GAIA_USER and GAIA_PASSWORD, or a prompt): "
+                           "the queries then use the quotas of the user instead of the queue shared by the anonymous users")
 
     regions = parser.add_argument_group("object and field regions")
     regions.add_argument("--no-preselect", action="store_true",

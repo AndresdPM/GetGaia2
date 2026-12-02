@@ -36,7 +36,7 @@ Each table lists the command-line option, the field of \code{PipelineConfig} (or
 \opt{--max-rows} & \cfg{max_rows} (20\,000) & Rows per page and target size of the \code{source_id} intervals. \\
 \opt{--workers} & \cfg{workers} (4) & Concurrent archive queries of this run. All the \getgaia{} processes of a machine share at most \code{GETGAIA_ARCHIVE_SLOTS} queries when that variable is set. \\
 \opt{--no-resume} & \cfg{resume} (true) & Ignore the cached slices and the cached raw catalog; download again. \\
-\opt{--login} & \cfg{archive_login} (false) & Log in to the archive (credentials from \code{GAIA_USER} and \code{GAIA_PASSWORD}, or a prompt). Anonymous access is enough for the default settings. \\
+\opt{--login} & \cfg{archive_login} (false) & Log in to the archive for the whole run, quasar queries included (credentials from \code{GAIA_USER} and \code{GAIA_PASSWORD}, or a prompt). Anonymous users share one queue, which fills up when the archive is busy (``maximum number of jobs allowed per user in the queue''); a registered user has their own quota of five simultaneous queries, so batch drivers should then use \opt{--archive-slots} 5 or fewer. Anonymous access is enough for the default settings. \\
 \end{options}
 
 % ------------------------------------------------------------------------------------------------------

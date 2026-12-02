@@ -137,3 +137,25 @@ def test_solar_acceleration_is_removed_before_the_interpolation_and_added_to_the
     # without the pattern in the release the same quasars give the same offset through the interpolation alone, less exactly
     plain = localise_quasars(PipelineConfig(name="test", release="dr3"), quasars, target, np.zeros(1), np.zeros(1), np.ones(1), radius=3.0)
     assert plain.acceleration is None and np.all(np.abs(plain.correction[[i, j]]) <= np.abs(expected) + 0.02)
+
+
+def test_login_covers_the_whole_run(monkeypatch):
+    """With archive_login the session is opened before the pipeline and closed after it, also when it fails."""
+    from getgaia import pipeline as P
+    calls = []
+    monkeypatch.setattr(P, "login", lambda: calls.append("login"))
+    monkeypatch.setattr(P, "logout", lambda: calls.append("logout"))
+    monkeypatch.setattr(P, "_run", lambda config, verbose=False: calls.append("run") or "result")
+    assert P.run(P.PipelineConfig(name="x", archive_login=True)) == "result" and calls == ["login", "run", "logout"]
+    calls.clear()
+    assert P.run(P.PipelineConfig(name="x")) == "result" and calls == ["run"]
+    calls.clear()
+
+    def fail(config, verbose=False):
+        calls.append("run"); raise RuntimeError("archive")
+    monkeypatch.setattr(P, "_run", fail)
+    try:
+        P.run(P.PipelineConfig(name="x", archive_login=True))
+    except RuntimeError:
+        pass
+    assert calls == ["login", "run", "logout"]
