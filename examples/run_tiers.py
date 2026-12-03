@@ -99,6 +99,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--catalogue", choices=("dwarfs", "clusters"), default="dwarfs")
     ap.add_argument("--release", default="dr3", help="Gaia data release passed to every run (getgaia --release)")
+    ap.add_argument("--reject-unreliable", action="store_true",
+                    help="reject the sources flagged as unreliable in every run (getgaia --reject-unreliable; Gaia DR4)")
     ap.add_argument("--lvdb", help="LVDB directory: literature distances (tier 2) and proper motions; a dwarf galaxy "
                                    "missing from it takes the distance of local_group_catalogue.py")
     ap.add_argument("--harris", help="Harris (1996, 2010 edition) catalogue CSV: distances of the globular clusters (Rsun)")
@@ -225,7 +227,7 @@ def main(argv=None) -> int:
         else:
             record(name, 1, s, (t1 if load_summary(t1, lab) else tier1_dir) / lab)
     print(f"tier 1: {len(systems) - len(rerun)} reused, {len(rerun)} to run", flush=True)
-    release = ["--release", args.release]
+    release = ["--release", args.release] + (["--reject-unreliable"] if args.reject_unreliable else [])
     if not args.table_only:
         scheduled_map(lambda n: run_one(n, coords_of(n), t1, tier1_dir, release), [n for n in rerun if coords_of(n)],
                       args.jobs, cost=cost, budget_gb=budget)

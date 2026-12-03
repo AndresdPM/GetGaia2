@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/logo/getgaia_banner_dark.svg">
-    <img alt="GetGaia 2.0" src="docs/logo/getgaia_banner_light.svg" width="620">
+    <img alt="GetGaia 2" src="docs/logo/getgaia_banner_light.svg" width="620">
   </picture>
 </p>
 

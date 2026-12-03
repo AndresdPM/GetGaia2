@@ -14,7 +14,12 @@
   before this fix should be repeated.
 * `--reject-unreliable`: rejects the sources flagged `unreliable_astrometry` or
   `unreliable_g_photometry` in Gaia DR4 before the membership model. Off by
-  default: both flags are warnings (see the DR4 entry below).
+  default: both flags are warnings (see the DR4 entry below). It is an option of
+  `PipelineConfig` (`reject_unreliable`), so it can be set from Python and is
+  written to the `config` block of the summary; `examples/run_tiers.py` passes
+  it to every run, and `examples/run_local_group.py` takes it after `--`.
+* Logo: "GetGaia" with a superscript 2 instead of "GetGaia 2.0", so that it
+  stands for every 2.x version.
 * **Runs that took hours** on systems whose spatial profile the data do not
   constrain (found with Gaia DR4 on distant dwarf galaxies). Three changes;
   the results of the runs that converged before change at the level of the

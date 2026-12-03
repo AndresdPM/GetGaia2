@@ -1,5 +1,9 @@
 """GetGaia logo: a co-moving group of stars (gold, with parallel motion trails)
-picked out of the field (grey) inside the dashed object/field boundary."""
+picked out of the field (grey) inside the dashed object/field boundary.
+
+The banners of this folder (getgaia_banner_*.svg, getgaia_social_preview.png) have their texts converted to outlines
+(Inter). Since December 2026 the name reads "GetGaia" with a superscript 2: in those files the digit is the outline of
+the 2 of the former "2.0", moved by (-18, -58) px."""
 import numpy as np, subprocess, sys, pathlib
 
 SEED = int(sys.argv[1]) if len(sys.argv) > 1 else 7
@@ -84,7 +88,9 @@ def banner(theme, width=1200, height=300, background=False):
     parts.append(f'<g transform="translate(24,{(height-260)/2:.1f}) scale({s:.4f})">{mark(theme)}</g>')
     parts.append(f'<text x="322" y="{height/2+22:.0f}" font-family="Inter, Inter Display, sans-serif" font-weight="700" '
                  f'font-size="150" letter-spacing="-5" fill="{text}">GetGaia'
-                 f'<tspan dx="22" font-size="78" font-weight="600" fill="{gold}" letter-spacing="-1">2.0</tspan></text>')
+                 # the 2 of the major version as a superscript ("GetGaia to the power of two"), valid for every 2.x:
+                 # the same digit that was the 2 of "2.0", raised by 58 px and 18 px closer to the name
+                 f'<tspan dx="4" dy="-58" font-size="78" font-weight="600" fill="{gold}" letter-spacing="-1">2</tspan></text>')
     parts.append(f'<text x="330" y="{height/2+82:.0f}" font-family="Inter, sans-serif" font-weight="400" font-size="37" '
                  f'fill="{muted}">Membership and systemic motions with Gaia</text>')
     return svg(width, height, "\n".join(parts))

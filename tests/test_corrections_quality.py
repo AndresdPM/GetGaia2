@@ -202,3 +202,36 @@ def test_inverse_tangent_plane():
         ra, dec = inverse_tangent_plane(x, y, ra0, dec0)
         xx, yy = tangent_plane(ra, dec, ra0, dec0)
         assert np.allclose(xx, x, atol=1e-9) and np.allclose(yy, y, atol=1e-9)
+
+
+def test_reject_unreliable_is_a_pipeline_option():
+    """--reject-unreliable is registered in PipelineConfig: it can be set from Python, it reaches the thresholds
+    of the screening without touching the others, and the command line sets it."""
+    from dataclasses import replace
+    from getgaia.cli import build_parser, config_from_args
+    from getgaia.pipeline import PipelineConfig
+    from getgaia.releases import get_release
+    dr4 = get_release("dr4")
+    off = PipelineConfig(name="x", release="dr4")
+    assert off.reject_unreliable is False
+    assert off.quality_thresholds() == dr4.quality
+    on = PipelineConfig(name="x", release="dr4", reject_unreliable=True)
+    th = on.quality_thresholds()
+    assert th.reject_unreliable_astrometry and th.reject_unreliable_photometry
+    assert th.astrometric_gof_al_max == dr4.quality.astrometric_gof_al_max and th.ruwe_max == dr4.quality.ruwe_max
+    # on top of thresholds given by the user
+    custom = PipelineConfig(name="x", release="dr4", reject_unreliable=True, quality=replace(dr4.quality, ruwe_max=1.1))
+    assert custom.quality_thresholds().ruwe_max == 1.1 and custom.quality_thresholds().reject_unreliable_astrometry
+    # the command line
+    parser = build_parser()
+    assert config_from_args(parser.parse_args(["--name", "x", "--release", "dr4", "--reject-unreliable"])).reject_unreliable is True
+    assert config_from_args(parser.parse_args(["--name", "x", "--release", "dr4"])).reject_unreliable is False
+    # the flag reaches the screening
+    table = make_table()
+    table["ruwe"] = [1.0, 1.0, 1.0]
+    table["visibility_periods_used"] = [15, 15, 15]
+    table["unreliable_astrometry"] = ["False", "False", "True"]
+    table["astrometric_gof_al"] = [0.4, 0.5, 2.0]
+    table["ipd_gof_harmonic_amplitude"] = [0.05, 0.1, 0.1]
+    assert astrometric_quality(table, off.quality_thresholds()).tolist() == [True, True, True]
+    assert astrometric_quality(table, th).tolist() == [True, True, False]

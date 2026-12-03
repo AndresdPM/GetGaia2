@@ -150,6 +150,12 @@ class PipelineConfig:
         astrometry. With ``quality_cut`` true (default) a star must also pass
         the screening to be flagged as ``member``. ``quality`` overrides the
         release thresholds.
+    reject_unreliable
+        Gaia DR4: the sources flagged ``unreliable_astrometry`` or
+        ``unreliable_g_photometry`` do not pass the screening (the option
+        ``--reject-unreliable``). Both flags are warnings, so this is off by
+        default. It is applied on top of ``quality`` (or of the thresholds of
+        the release), whose own ``reject_unreliable_*`` fields are then true.
     membership
         :class:`~getgaia.membership.MembershipConfig`.
     interactive
@@ -230,11 +236,21 @@ class PipelineConfig:
     inflate_errors: bool = True
     quality_cut: bool = True
     require_5p: bool = False
+    reject_unreliable: bool = False
     quality: Optional[QualityThresholds] = None
     membership: MembershipConfig = field(default_factory=MembershipConfig)
     interactive: bool = False
     plots: bool = True
     output_dir: str = "."
+
+    def quality_thresholds(self, release: Optional[GaiaRelease] = None) -> QualityThresholds:
+        """The thresholds of the quality screening of this run: ``quality`` (or those of the release), with the
+        sources flagged as unreliable rejected when ``reject_unreliable`` is set."""
+        release = get_release(self.release) if release is None else release
+        thresholds = self.quality or release.quality
+        if self.reject_unreliable:
+            thresholds = replace(thresholds, reject_unreliable_astrometry=True, reject_unreliable_photometry=True)
+        return thresholds
 
     @property
     def label(self) -> str:
@@ -352,7 +368,7 @@ def prepare_catalogue(table: pd.DataFrame, config: PipelineConfig, target: Targe
     release = get_release(config.release)
     table = apply_corrections(table, release, zero_point=config.parallax_zero_point,
                               inflate_errors=config.inflate_errors)
-    table = quality_flags(table, release, thresholds=config.quality, require_5p=config.require_5p)
+    table = quality_flags(table, release, thresholds=config.quality_thresholds(release), require_5p=config.require_5p)
     if config.use_rv:
         catalog = read_catalog(config.rv_catalog) if config.rv_catalog else None
         table = attach_radial_velocities(table, catalog, config.rv_columns, config.rv_match_radius, config.rv_epoch,
@@ -385,7 +401,7 @@ def clean_quasars(config: PipelineConfig, quasars: Optional[pd.DataFrame]) -> Op
         return None
     quasars = apply_corrections(quasars, release, zero_point=config.parallax_zero_point,
                                 inflate_errors=config.inflate_errors)
-    quasars = quality_flags(quasars, release, thresholds=config.quality, require_5p=config.require_5p)
+    quasars = quality_flags(quasars, release, thresholds=config.quality_thresholds(release), require_5p=config.require_5p)
     quasars = quasars[quasars["clean_astrometry"]].reset_index(drop=True)
     quasars.to_csv(config.workdir / f"{config.label}_quasars.csv", index=False)
     return quasars if len(quasars) >= 10 else None

@@ -54,7 +54,7 @@ For DR4 the corrections are: the parallax bias that the catalog lists for each s
 \opt{--no-quality-cut} & \cfg{quality_cut} (true) & Flag as members the stars above the threshold whether or not they pass the screening. The fit still uses the clean stars only. \\
 \opt{--require-5p} & \cfg{require_5p} (false) & Only five-parameter solutions (\col{astrometric_params_solved} = 31) are clean. \\
 \opt{--max-ruwe} & \cfg{quality.ruwe_max} (1.4) & Astrometric screening: \col{ruwe} at most this. \\
-\opt{--reject-unreliable} & \cfg{quality.reject_unreliable_astrometry}, \cfg{quality.reject_unreliable_photometry} (false) & DR4: the sources flagged \col{unreliable_astrometry} or \col{unreliable_g_photometry} are not clean. Both flags are warnings and are not used by default. \\
+\opt{--reject-unreliable} & \cfg{reject_unreliable} (false) & DR4: the sources flagged \col{unreliable_astrometry} or \col{unreliable_g_photometry} are not clean. Both flags are warnings and are not used by default. It sets \cfg{quality.reject_unreliable_astrometry} and \cfg{quality.reject_unreliable_photometry}, which can also be given one by one. \\
 \opt{--max-excess-noise-sig} & \cfg{quality.astrometric_excess_noise_sig_max} (2) & Astrometric screening: \col{astrometric_excess_noise_sig} at most this. \\
 \opt{--max-ipd-amplitude} & \cfg{quality.ipd_gof_harmonic_amplitude_max} (0.2) & Astrometric screening: \col{ipd_gof_harmonic_amplitude} at most this (blends). \\
 \opt{--min-visibility-periods} & \cfg{quality.visibility_periods_min} (9) & Astrometric screening: \col{visibility_periods_used} at least this. \\

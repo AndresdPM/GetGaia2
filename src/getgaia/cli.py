@@ -185,8 +185,6 @@ def config_from_args(args: argparse.Namespace) -> PipelineConfig:
                  "flux_excess_sigma": args.flux_excess_sigma,
                  "extragalactic_prob_max": args.max_extragalactic_prob}
     overrides = {k: v for k, v in overrides.items() if v is not None}
-    if args.reject_unreliable:
-        overrides.update(reject_unreliable_astrometry=True, reject_unreliable_photometry=True)
     if overrides:
         base = RELEASES[args.release].quality
         quality = QualityThresholds(**{**base.__dict__, **overrides})
@@ -218,7 +216,7 @@ def config_from_args(args: argparse.Namespace) -> PipelineConfig:
         flag_quasars=not args.no_quasar_flag, quasars=args.quasars, quasar_radius=None if args.quasar_cone_only else args.quasar_radius, quasar_correct=args.quasar_correct,
         quasar_floors=args.quasar_floors,
         parallax_zero_point=not args.no_zero_point, inflate_errors=not args.no_inflate_errors,
-        quality_cut=not args.no_quality_cut, require_5p=args.require_5p, quality=quality, membership=membership,
+        quality_cut=not args.no_quality_cut, require_5p=args.require_5p, reject_unreliable=args.reject_unreliable, quality=quality, membership=membership,
         interactive=args.interactive, plots=not args.no_plots, output_dir=args.output_dir)
 
 
