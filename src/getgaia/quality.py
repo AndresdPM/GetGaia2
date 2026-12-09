@@ -63,12 +63,17 @@ def photometric_quality(table: pd.DataFrame, release: GaiaRelease,
     Boolean mask of sources whose corrected flux excess factor C* lies
     within ``n_sigma`` times the expected scatter (Riello et al. 2021).
     Sources without C* (no colour) are flagged as bad. If the release has no
-    flux excess calibration, every source passes.
+    flux excess calibration, or the screening is switched off (``n_sigma``
+    and the default of the release ``None``, or a value that is not
+    positive), every source passes.
     """
     if release.flux_excess_scatter is None or "corrected_flux_excess_factor" not in table:
         log.warning("No flux-excess calibration for %s; skipping the photometric quality cut.", release.name)
         return np.ones(len(table), dtype=bool)
     n_sigma = release.quality.flux_excess_sigma if n_sigma is None else n_sigma
+    if n_sigma is None or not n_sigma > 0:
+        log.info("Photometric screening on the flux excess switched off for %s.", release.name)
+        return np.ones(len(table), dtype=bool)
     scatter = release.flux_excess_scatter(table["phot_g_mean_mag"].to_numpy())
     excess = table["corrected_flux_excess_factor"].to_numpy()
     with np.errstate(invalid="ignore"):
@@ -103,6 +108,10 @@ def quality_flags(table: pd.DataFrame, release: GaiaRelease, thresholds: Optiona
     thresholds = thresholds or release.quality
     table = table.copy()
     table["clean_astrometry"] = astrometric_quality(table, thresholds, require_5p)
+    # the limit of the thresholds in use (they may differ from those of the release), unless one is given;
+    # 0 stands for "off", so that it does not fall back on the default of the release
+    if n_sigma is None:
+        n_sigma = thresholds.flux_excess_sigma if thresholds.flux_excess_sigma is not None else 0.0
     table["clean_photometry"] = photometric_quality(table, release, n_sigma)
     table["clean_classification"] = ~extragalactic(table, thresholds)
     table["clean"] = table["clean_astrometry"] & table["clean_photometry"] & table["clean_classification"]

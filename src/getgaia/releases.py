@@ -116,7 +116,10 @@ class QualityThresholds:
     reject_unreliable_astrometry: bool = False
     # Reject the sources flagged with ``unreliable_g_photometry`` (DR4). Off by default, as the flag above.
     reject_unreliable_photometry: bool = False
-    flux_excess_sigma: float = 3.0              # Riello et al. (2021) C* cut
+    # Photometric screening: |C*| within this many times its expected scatter
+    # at the G of the source (Riello et al. 2021). ``None`` or a value that is
+    # not positive switches the screening off.
+    flux_excess_sigma: Optional[float] = 3.0
 
 
 # Columns of gaia_source that GetGaia always downloads. They are the minimum
@@ -185,9 +188,16 @@ class GaiaRelease:
         the correction of the systemic proper motion includes its value at
         the system (:func:`getgaia.corrections.solar_acceleration_pattern`).
         ``None``: the pattern is not modelled apart from the systematics.
+    computed_columns
+        Pairs ``(name, ADQL expression)`` of columns that the archive computes
+        on request and that are downloaded with the rest (``{p}`` in the
+        expression stands for the qualifier of the columns of the source
+        table, empty or ``g.``). In Gaia DR4 the corrected flux excess factor
+        is obtained in this way, from the function of the archive.
     flux_excess_correction
         Function ``f(bp_rp, phot_bp_rp_excess_factor) -> C*`` giving the
-        colour-corrected flux excess factor, or ``None``.
+        colour-corrected flux excess factor, or ``None`` when C* comes from
+        the archive (``computed_columns``).
     flux_excess_scatter
         Function ``f(gmag) -> sigma_C*`` giving the expected scatter of C* for
         well-behaved sources, or ``None``.
@@ -206,6 +216,7 @@ class GaiaRelease:
     table: str
     ref_epoch: float
     columns: tuple[str, ...] = BASE_COLUMNS
+    computed_columns: tuple[tuple[str, str], ...] = ()
     systematics: Optional[Systematics] = None
     angular_covariance: Optional[AngularCovariance] = None
     error_inflation_5p: Optional[float] = None
@@ -220,6 +231,11 @@ class GaiaRelease:
     quasar_table: Optional[str] = None
     quasar_condition: Optional[str] = None
     notes: str = ""
+
+    def select_list(self, qualifier: str = "") -> list[str]:
+        """The columns of a query: those of the table, then the computed ones (``expression AS name``)."""
+        return ([f"{qualifier}{name}" for name in self.columns]
+                + [f"{expression.format(p=qualifier)} AS {name}" for name, expression in self.computed_columns])
 
     def with_changes(self, **changes) -> "GaiaRelease":
         """Return a copy with some attributes replaced."""
@@ -410,6 +426,42 @@ DR4_COLUMNS: tuple[str, ...] = tuple(c for c in BASE_COLUMNS if c not in (
 )
 
 
+def dr4_flux_excess_scatter_published(gmag):
+    """
+    Expected 1-sigma scatter of C* in Gaia DR4 as a function of G: the
+    relation of Riello et al. (2021, Eq. 18) refitted to DR4 by de Bruijne
+    et al. (2026, Sect. 8.1) on their sample of nearby stars with precise
+    astrometry and photometry.
+    """
+    gmag = np.asarray(gmag, dtype=float)
+    return 0.001827449 + 1.424312e-17 * gmag ** 11.940127
+
+
+# Scatter of C* of faint stars: log10 of the 68.27th percentile of |C*| as a cubic of G - 20, fitted for G > 19
+# to isolated stars with good astrometry of sparse fields at high Galactic latitude (C* from the archive function).
+# Sample of 7 December 2026: 28 fields of 1.2 deg at b = +-45 and +-60 deg, 426 538 stars; the fit follows the
+# measured values to 0.008 dex, and the rms between fields is 14% (they range from 0.7 to 1.3 times the common
+# value). The first 16 fields (b > 0, 244 906 stars) gave the same relation within 2%.
+DR4_FLUX_EXCESS_FAINT = (0.135561, 0.138691, 0.401251, -1.147784)
+DR4_FLUX_EXCESS_FAINT_LIMIT = 21.0
+
+
+def dr4_flux_excess_scatter(gmag):
+    """
+    Expected 1-sigma scatter of C* in Gaia DR4 as a function of G, for the
+    photometric screening. Brighter than G = 19.0 it is the published
+    relation (:func:`dr4_flux_excess_scatter_published`), which describes
+    the stars of sparse fields well (their scatter is 10-25% smaller).
+    Fainter stars scatter more than its extrapolation, by a factor of 1.4
+    at G = 20 and of 3 at G = 21: there the relation is the one measured on
+    faint isolated stars (``DR4_FLUX_EXCESS_FAINT``), kept constant beyond
+    G = 21. The result is the larger of the two at every magnitude.
+    """
+    gmag = np.asarray(gmag, dtype=float)
+    faint = 10.0 ** np.polyval(DR4_FLUX_EXCESS_FAINT, np.clip(gmag, None, DR4_FLUX_EXCESS_FAINT_LIMIT) - 20.0)
+    return np.maximum(dr4_flux_excess_scatter_published(gmag), faint)
+
+
 def dr4_parallax_zero_point(table):
     """
     Parallax bias of Gaia DR4 (Lindegren et al. 2026) as listed for each
@@ -428,6 +480,11 @@ DR4 = GaiaRelease(
     table="gaiadr4.gaia_source",
     ref_epoch=2017.5,                      # J2017.5 (Brown et al. 2026, Sect. 5.1)
     columns=DR4_COLUMNS,
+    # Corrected flux excess factor C*, computed by the archive (de Bruijne et al. 2026, Sect. 3.5; Fabricius
+    # et al. 2026, Sect. 5.4): DR4 lists neither the factor nor C*.
+    computed_columns=(("corrected_flux_excess_factor",
+                       "GAIA_PHOT_BP_RP_EXCESS_FACTOR_CORR({p}phot_g_mean_flux, {p}phot_bp_mean_flux, "
+                       "{p}phot_rp_mean_flux, {p}bp_rp, 'DR4')"),),
     # Floors per source. Proper motions: once the pattern of the acceleration of the solar system is removed,
     # the errors of the quasars follow (k sigma)^2 + s^2 with s = 5.4 +- 0.6 muas/yr per component.
     # Parallax: square root of the covariance below at zero separation. Radial velocity: offset of the cluster
@@ -459,8 +516,13 @@ DR4 = GaiaRelease(
     # Collaboration, Klioner et al. 2026; 6.08 muas/yr in the fit of this calibration). Every source shows
     # this apparent motion, whatever its distance, so it is part of the correction of a systemic proper motion.
     solar_acceleration=(0.00583, 268.5, -32.2),
-    flux_excess_correction=None,           # pending: Evans et al. (2026), in the DR4 documentation
-    flux_excess_scatter=None,
+    # Corrected flux excess C*: taken from the archive (computed_columns above). GetGaia has no function of its
+    # own for it: the polynomial behind the archive function is to be given by Evans et al. (in prep.;
+    # Fabricius et al. 2026, Sect. 5.4) and is not published. A source without a value from the archive has no C*.
+    # The screening on it is off by default (flux_excess_sigma=None below; --flux-excess-sigma switches it on).
+    # Its scatter is the published one, extended at the faint end, where good sources scatter more.
+    flux_excess_correction=None,
+    flux_excess_scatter=dr4_flux_excess_scatter,
     parallax_zero_point=dr4_parallax_zero_point,
     # Goodness of fit: astrometric_gof_al, as recommended by Hernandez et al.
     # (2026, Sect. 7.6), who call it large above "3 or 5". The limit is 3
@@ -478,13 +540,14 @@ DR4 = GaiaRelease(
     # solution (their Table 7). Six-parameter solutions need at least eight
     # visibility periods (their Eq. 42).
     quality=QualityThresholds(ruwe_max=1.15, astrometric_gof_al_max=3.0, astrometric_excess_noise_sig_max=None,
-                              ipd_gof_harmonic_amplitude_max=2.0, visibility_periods_min=8),
+                              ipd_gof_harmonic_amplitude_max=2.0, visibility_periods_min=8, flux_excess_sigma=None),
     quasar_table="gaiadr4.qso_candidates",
     quasar_condition="q.gaia_crf_source = 'True'",
     notes=("Gaia DR4 (December 2026). Quality criteria, parallax bias and acceleration of the solar system from the "
            "papers of the release; inflation of the errors, angular covariance and floors measured on the DR4 data "
            "with the quasars of Gaia-CRF4 and the members of globular clusters, outside crowded regions (see the "
-           "comments of getgaia.releases). No flux-excess calibration."),
+           "comments of getgaia.releases). Corrected flux excess C* as computed by the archive function; the "
+           "screening on it is optional (flux_excess_sigma)."),
 )
 
 RELEASES: dict[str, GaiaRelease] = {"dr3": DR3, "dr4": DR4}

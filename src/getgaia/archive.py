@@ -169,7 +169,7 @@ def build_query(release: GaiaRelease | str, region: ConeRegion, filters: QueryFi
         ``TOP top`` rows, and ``ORDER BY source_id`` (keyset pagination).
     """
     release = get_release(release)
-    columns = list(columns or release.columns)
+    columns = list(columns or release.select_list())
     filters = filters or QueryFilters()
 
     conditions = ranges_adql(ranges) + [region.adql(release), "phot_g_mean_mag IS NOT NULL"] + filters.adql()

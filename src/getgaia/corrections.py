@@ -111,14 +111,40 @@ def solar_acceleration_pattern(ra, dec, release: GaiaRelease) -> tuple[np.ndarra
 
 
 def add_flux_excess(table: pd.DataFrame, release: GaiaRelease) -> pd.DataFrame:
-    """Add the colour-corrected flux excess factor ``corrected_flux_excess_factor`` (C*)."""
+    """
+    Add the colour-corrected flux excess factor ``corrected_flux_excess_factor``
+    (C*). In Gaia DR4 the values are those that the table brings from the
+    archive (``GaiaRelease.computed_columns``), and a source without one
+    stays without C*. In Gaia DR3 they are computed with the function of the
+    release (Riello et al. 2021). ``flux_excess_origin`` tells where each
+    value comes from (``archive``, ``getgaia`` or empty).
+    """
     table = table.copy()
+    n = len(table)
+    listed = (pd.to_numeric(table["corrected_flux_excess_factor"], errors="coerce").to_numpy(dtype=float)
+              if "corrected_flux_excess_factor" in table else np.full(n, np.nan))
+    origin = np.where(np.isfinite(listed), "archive", "")
     if release.flux_excess_correction is None or "phot_bp_rp_excess_factor" not in table:
-        log.info("No flux-excess calibration for %s.", release.name)
-        table["corrected_flux_excess_factor"] = np.nan
-        return table
-    table["corrected_flux_excess_factor"] = release.flux_excess_correction(
-        table["bp_rp"].to_numpy(), table["phot_bp_rp_excess_factor"].to_numpy())
+        if not np.isfinite(listed).any():
+            if release.computed_columns:
+                log.warning("The table brings no C*: in %s it comes from the archive, with the rest of the columns.", release.name)
+            else:
+                log.info("No flux-excess calibration for %s.", release.name)
+    else:
+        computed = np.asarray(release.flux_excess_correction(
+            table["bp_rp"].to_numpy(), table["phot_bp_rp_excess_factor"].to_numpy()), dtype=float)
+        fill = ~np.isfinite(listed) & np.isfinite(computed)
+        if "corrected_flux_excess_factor" in table and np.isfinite(listed).any() and np.isfinite(computed).any():
+            both = np.isfinite(listed) & np.isfinite(computed)
+            worst = float(np.max(np.abs(listed[both] - computed[both]))) if both.any() else 0.0
+            if worst > 1e-4:
+                log.warning("C* of the archive and of GetGaia differ by up to %.2e; the values of the archive are kept.", worst)
+        if release.computed_columns and fill.any():
+            log.warning("%d sources have no C* from the archive: computed with the function of GetGaia.", int(fill.sum()))
+        listed = np.where(fill, computed, listed)
+        origin = np.where(fill, "getgaia", origin)
+    table["corrected_flux_excess_factor"] = listed
+    table["flux_excess_origin"] = origin
     return table
 
 

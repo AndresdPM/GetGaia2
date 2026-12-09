@@ -43,7 +43,7 @@ The catalog holds the \emph{Gaia} columns downloaded, followed by the columns \g
 \begin{keys}
 \col{gmag}, \col{bpmag}, \col{rpmag} & The three magnitudes (aliases of \col{phot_*_mean_mag}; identical to them in DR3, where the photometry needs no correction). \\
 \col{gmag_error}, \col{bpmag_error}, \col{rpmag_error}, \col{bp_rp_error} & Magnitude errors from the flux signal-to-noise, $1.0857 / (\mathrm{flux}/\mathrm{error})$, and the color error (quadrature sum). \\
-\col{corrected_flux_excess_factor} & $C^*$ of Riello et al.\ (2021): the flux excess factor minus its expected value at the star's color. Zero on average for well-behaved sources. \\
+\col{corrected_flux_excess_factor} & $C^*$ of Riello et al.\ (2021): the flux excess factor minus its expected value at the star's color (in DR4, that of the archive function \code{gaia\_phot\_bp\_rp\_excess\_factor\_corr}). Zero on average for well-behaved sources. \\
 \col{parallax_raw} & The parallax as listed by the archive (mas). \\
 \col{parallax_zero_point} & The zero point subtracted from it (mas); 0 where the calibration does not apply. \col{parallax} = \col{parallax_raw} $-$ \col{parallax_zero_point}. \\
 \col{error_inflation} & Factor by which \col{pmra_error} and \col{pmdec_error} were multiplied (DR3: 1.05 for 5-parameter, 1.22 for 6-parameter solutions; DR4: 1.057 for 6-parameter solutions; 1 otherwise). \\

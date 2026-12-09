@@ -61,7 +61,7 @@ def build_quasar_query(release: GaiaRelease | str, region: ConeRegion, max_gmag:
     release = get_release(release)
     if release.quasar_table is None:
         raise ValueError(f"No quasar table defined for release {release.name}.")
-    columns = ", ".join(f"g.{name}" for name in release.columns)
+    columns = ", ".join(release.select_list("g."))
     conditions = [c.replace("source_id", "g.source_id") for c in ranges_adql(ranges)] + [
         f"CONTAINS(POINT('ICRS', g.ra, g.dec), CIRCLE('ICRS', {region.ra:.8f}, {region.dec:.8f}, {region.radius:.8f})) = 1",
         "g.pmra IS NOT NULL", "g.parallax IS NOT NULL",

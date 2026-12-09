@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+* **Corrected flux excess in Gaia DR4.** DR4 lists neither
+  `phot_bp_rp_excess_factor` nor its corrected value C\*; the archive computes
+  C\* with the function `gaia_phot_bp_rp_excess_factor_corr`. GetGaia now
+  asks the archive for it with the rest of the columns
+  (`GaiaRelease.computed_columns`; column `corrected_flux_excess_factor`,
+  until now empty in DR4; `flux_excess_origin` tells where each value comes
+  from). The polynomial behind that function is not published, and GetGaia
+  has no copy of it: a source without a value from the archive has no C\*.
+  The expected scatter
+  (`releases.dr4_flux_excess_scatter`) is that of de Bruijne et al. (2026,
+  Sect. 8.1) up to G = 19; beyond it, where the published relation falls short
+  (1.4 times at G = 20, 3.8 times at G = 21), a cubic of G fitted to 426 538
+  isolated stars of 28 sparse fields at |b| = 45 and 60 deg, constant beyond
+  G = 21. The screening on C\* stays **off by default in DR4** and is
+  switched on with `--flux-excess-sigma N` (`quality.flux_excess_sigma`).
+  `--flux-excess-sigma 0` switches the screening off in any release.
+* Fix: `--flux-excess-sigma` had no effect. The screening always used the
+  limit of the release (3) instead of the thresholds of the run.
+
 * **Colour-magnitude density with Gaia DR4.** A few faint DR4 sources have
   colour errors of hundreds of magnitudes (BP or RP fluxes compatible with
   zero). The kernel width of a class of stars is the rms of its members, so

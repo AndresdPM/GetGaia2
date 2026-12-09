@@ -2,9 +2,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from getgaia.corrections import add_flux_excess, add_magnitude_errors, apply_parallax_zero_point, inflate_astrometric_errors
+from getgaia.corrections import (add_flux_excess, add_magnitude_errors, apply_parallax_zero_point, harmonise_columns,
+                                 inflate_astrometric_errors)
 from getgaia.quality import astrometric_quality, photometric_quality, quality_flags
-from getgaia.releases import DR3, DR4, QualityThresholds, dr3_flux_excess_correction, get_release, register_release
+from getgaia.releases import (DR3, DR4, QualityThresholds, dr3_flux_excess_correction,
+                              dr4_flux_excess_scatter, get_release, register_release)
 
 
 def make_table():
@@ -85,8 +87,55 @@ def test_photometric_quality_and_flags():
     assert flagged["clean_classification"].all()
     strict = quality_flags(table, DR3, thresholds=QualityThresholds(extragalactic_prob_max=0.5))
     assert strict["clean_classification"].tolist() == [True, True, False]
-    # DR4 has no calibration yet: everything passes the photometric cut.
-    assert photometric_quality(add_flux_excess(make_table(), DR4), DR4).all()
+    # DR4: C* comes with the table, from the archive; the screening on it is off unless it is asked for.
+    from_archive = make_table()
+    from_archive["corrected_flux_excess_factor"] = [0.01, 0.02, np.nan]
+    dr4 = add_flux_excess(from_archive, DR4)
+    assert np.isfinite(dr4["corrected_flux_excess_factor"][:2]).all() and np.isnan(dr4["corrected_flux_excess_factor"][2])
+    assert dr4["flux_excess_origin"].tolist() == ["archive", "archive", ""]
+    # a table that does not bring it gets no C* in DR4: GetGaia does not compute it
+    assert np.isnan(add_flux_excess(make_table(), DR4)["corrected_flux_excess_factor"]).all()
+    assert photometric_quality(dr4, DR4).all()
+    assert photometric_quality(dr4, DR4, n_sigma=0).all()
+    asked = photometric_quality(dr4, DR4, n_sigma=3.0)
+    assert not asked[2]                      # no colour -> rejected, as in DR3
+    assert quality_flags(dr4, DR4)["clean_photometry"].all()
+    on = quality_flags(dr4, DR4, thresholds=QualityThresholds(**{**DR4.quality.__dict__, "flux_excess_sigma": 3.0}))
+    assert on["clean_photometry"].tolist() == asked.tolist()
+    # the limit of the thresholds in use is the one applied, also when it is not that of the release
+    off = quality_flags(add_flux_excess(make_table(), DR3), DR3, thresholds=QualityThresholds(flux_excess_sigma=None))
+    assert off["clean_photometry"].all()
+
+
+def test_dr4_takes_the_flux_excess_from_the_archive():
+    from getgaia.archive import ConeRegion, build_query
+    from getgaia.quasars import build_quasar_query
+    region = ConeRegion(ra=40.0, dec=-34.4, radius=0.5)
+    call = ("GAIA_PHOT_BP_RP_EXCESS_FACTOR_CORR(phot_g_mean_flux, phot_bp_mean_flux, phot_rp_mean_flux, bp_rp, 'DR4') "
+            "AS corrected_flux_excess_factor")
+    assert call in build_query("dr4", region)
+    assert call.replace("phot_", "g.phot_").replace(" bp_rp", " g.bp_rp") in build_quasar_query("dr4", region)
+    assert "EXCESS_FACTOR_CORR" not in build_query("dr3", region)
+    # the values of the archive are kept; a source without one stays without C* (no function of the package in DR4)
+    assert DR4.flux_excess_correction is None
+    table = make_table().drop(columns=["phot_bp_rp_excess_factor"])
+    table["phot_g_mean_flux"], table["phot_bp_mean_flux"], table["phot_rp_mean_flux"] = [100.0] * 3, [60.0] * 3, [70.0] * 3
+    table["corrected_flux_excess_factor"] = [0.0123, np.nan, np.nan]
+    out = add_flux_excess(harmonise_columns(table), DR4)
+    assert out["corrected_flux_excess_factor"][0] == 0.0123 and out["flux_excess_origin"].tolist() == ["archive", "", ""]
+    assert np.isnan(out["corrected_flux_excess_factor"][1]) and np.isnan(out["corrected_flux_excess_factor"][2])
+
+
+def test_dr4_flux_excess_scatter():
+    # scatter: that of de Bruijne et al. (2026) for bright stars (0.0018 at G = 10; 0.0506 at G = 20), larger for
+    # the faint ones, never below the published one, and constant beyond G = 21
+    from getgaia.releases import dr4_flux_excess_scatter_published
+    assert np.allclose(dr4_flux_excess_scatter_published(np.array([10.0, 20.0])), [0.00183986, 0.05058799], rtol=1e-5)
+    g = np.linspace(8.0, 22.0, 141)
+    assert np.all(dr4_flux_excess_scatter(g) >= dr4_flux_excess_scatter_published(g) - 1e-15)
+    assert np.allclose(dr4_flux_excess_scatter(g[g < 18.9]), dr4_flux_excess_scatter_published(g[g < 18.9]))
+    assert 1.2 < dr4_flux_excess_scatter(20.0) / dr4_flux_excess_scatter_published(20.0) < 1.6
+    assert dr4_flux_excess_scatter(21.5) == dr4_flux_excess_scatter(21.0) and np.all(np.diff(dr4_flux_excess_scatter(g)) >= 0)
 
 
 def test_release_registry():

@@ -122,7 +122,9 @@ def build_parser() -> argparse.ArgumentParser:
     proc.add_argument("--max-ipd-amplitude", type=float,
                       help="ipd_gof_harmonic_amplitude threshold (release default 0.2)")
     proc.add_argument("--min-visibility-periods", type=int, help="visibility_periods_used minimum (default 9)")
-    proc.add_argument("--flux-excess-sigma", type=float, help="C* cut in units of its scatter (default 3)")
+    proc.add_argument("--flux-excess-sigma", type=float,
+                      help="photometric screening: |C*| within this many times its expected scatter "
+                           "(default: 3 for DR3; off for DR4, where it has to be asked for; 0 switches it off)")
     proc.add_argument("--max-extragalactic-prob", type=float,
                       help="exclude sources with DSC quasar+galaxy probability above this value (off by default; "
                            "DSC-Combmod labels faint members of distant systems as quasars)")

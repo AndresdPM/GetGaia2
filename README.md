@@ -225,8 +225,18 @@ the DR4 data on the day of the release (2 December 2026):
   every source (5.83 muas/yr, Gaia Collaboration, Klioner et al. 2026) is
   removed from the quasars, and its value at the system is part of the
   correction of the reference frame.
-* DR4 has no flux excess factor in its main table: the photometric
-  screening is skipped.
+* DR4 lists neither the flux excess factor nor its corrected value C\*.
+  GetGaia asks the archive for C\* together with the rest of the columns
+  (function `gaia_phot_bp_rp_excess_factor_corr`) and saves it with the stars
+  (column `corrected_flux_excess_factor`; `flux_excess_origin` tells where
+  each value comes from). The polynomial behind that function is not
+  published, and GetGaia has no copy of it: a source for which the archive
+  gives no value has no C\*. The photometric screening on C\* is off by default in DR4 and is switched on
+  with `--flux-excess-sigma` (e.g. 3, as in DR3). The expected scatter is
+  that of de Bruijne et al. (2026) up to G = 19. Beyond it, GetGaia uses the
+  scatter measured on 426 538 isolated stars of 28 sparse fields at high
+  Galactic latitude, which is larger: 1.4 times at G = 20 and 3.8 times at
+  G = 21 (constant beyond).
 
 The calibration holds for the astrometry of the global solution
 (`astrometry_origin = 'all_source_astrometry'`); in the crowded fields of
