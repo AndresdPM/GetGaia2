@@ -18,12 +18,12 @@ preferred-citation:
       given-names: "Andrés"
       orcid: "https://orcid.org/0000-0003-4922-5131"
   year: 2026
-  journal: "arXiv e-prints"
+  journal: "Astronomy & Astrophysics"
+  status: in-press
   identifiers:
     - type: other
       value: "arXiv:2611.07227"
   url: "https://arxiv.org/abs/2611.07227"
-  notes: "Submitted to Astronomy & Astrophysics."
 references:
   - type: article
     title: "Revealing the Structure and Internal Rotation of the Sagittarius Dwarf Spheroidal Galaxy with Gaia and Machine Learning"
@@ -66,3 +66,27 @@ references:
     end: 5895
     doi: "10.1093/mnras/stab1568"
     notes: "The original GetGaia, applied to the classical dwarf spheroidals."
+  - type: article
+    title: "Motions of the Local Group dwarf galaxies with Gaia DR4. Systemic proper motions and internal velocity dispersions"
+    authors:
+      - family-names: "del Pino"
+        given-names: "Andrés"
+      - family-names: "Martínez-García"
+        given-names: "A. M."
+      - family-names: "Watkins"
+        given-names: "L. L."
+      - family-names: "van der Marel"
+        given-names: "R. P."
+      - family-names: "Arroyo-Polonio"
+        given-names: "J. M."
+      - family-names: "McKinnon"
+        given-names: "K. A."
+      - family-names: "Alzate-Trujillo"
+        given-names: "J. A."
+    year: 2026
+    journal: "arXiv e-prints"
+    identifiers:
+      - type: other
+        value: "arXiv:2612.13680"
+    url: "https://arxiv.org/abs/2612.13680"
+    notes: "The calibration of Gaia DR4 used by GetGaia (--release dr4)."

@@ -15,8 +15,12 @@ population has three factors:
   per-star photometric errors as kernel widths (:class:`~getgaia.cmd.CMDDensity`).
 * **Sky position**: an elliptical exponential/Plummer profile for the object
   (:class:`~getgaia.sky.SkyProfile`) and a uniform density for the field.
-  Without the sky term the object is assumed to lie within the search radius
-  and the field density is estimated from the whole region.
+  Without the sky term the object density is uniform over the cone too, so
+  that the position of a star carries no information.
+
+By default the field is fitted on the stars of the control annulus and then
+held fixed (``field_from_region``); otherwise it is fitted together with the
+object on the whole cone.
 
 The parameters and the membership probabilities are obtained together by
 expectation maximisation. The output probability is the posterior

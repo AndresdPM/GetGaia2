@@ -22,6 +22,8 @@ References
 * Sartoretti et al. (2026) – DR4 products of the Radial Velocity Spectrometer.
 * Hernandez et al. (2026) – Gaia DR4 astrometric solution.
 * Lindegren, Torra & Ramos-Lerate (2026) – DR4 parallax bias and its angular covariance.
+* del Pino et al. (2026), arXiv:2612.13680 – the DR4 calibration used here (error
+  inflation, angular covariance and floors of the reference frame, scatter of C*).
 """
 
 from __future__ import annotations
@@ -350,12 +352,14 @@ DR3 = GaiaRelease(
 # Collaboration, Klioner et al. 2026): the 2.40 million that pass the quality criteria below and lie
 # outside crowded regions (fewer than 30 sources of gaia_source per square arcmin within 1 arcmin), and with the
 # member stars of globular clusters under the same conditions. They hold for the astrometry of the global
-# solution (astrometry_origin = 'all_source_astrometry') outside crowded regions.
-# (Gaia Collaboration, Brown et al. 2026, "Content and properties"; de Bruijne
-# et al. 2026, "The Gaia ESA archive"; Fabricius et al. 2026, "Catalogue
-# validation"; Sartoretti et al. 2026, "RVS data products"). What those papers
-# do not give is left as ``None``, so that the step is skipped with a warning
-# instead of being run with an invented number.
+# solution (astrometry_origin = 'all_source_astrometry') outside crowded regions. This calibration is described
+# in del Pino et al. (2026, arXiv:2612.13680).
+# The papers of the release (Gaia Collaboration, Brown et al. 2026, "Content and
+# properties"; de Bruijne et al. 2026, "The Gaia ESA archive"; Fabricius et al.
+# 2026, "Catalogue validation"; Sartoretti et al. 2026, "RVS data products")
+# say the following. What neither they nor the calibration give is left as
+# ``None``, so that the step is skipped with a warning instead of being run
+# with an invented number.
 #
 # * ``gaiadr4.gaia_source`` is the curated table of two billion sources. It
 #   is no longer homogeneous: the astrometry of a source may come from the
@@ -376,15 +380,16 @@ DR3 = GaiaRelease(
 #   Fabricius et al., Sect. 4.1.1). Its median is -46 muas.
 # * The formal astrometric uncertainties are underestimated by factors of
 #   1.05 to 1.3, and "it is not possible to give a general prescription"
-#   (Hernandez et al., Sect. 7.4): no inflation factor is applied here.
-#   Lindegren et al. (Table C.1) found 1.06 for the proper motions of Sculptor,
-#   1.15 for Fornax and 1.30 for the Magellanic Clouds.
+#   (Hernandez et al., Sect. 7.4). Lindegren et al. (Table C.1) found 1.06
+#   for the proper motions of Sculptor, 1.15 for Fornax and 1.30 for the
+#   Magellanic Clouds. The factors used here were measured on the quasars
+#   (see the entry below).
 # * Systematic errors (Hernandez et al., Table 12, quasars brighter than
 #   G = 20): the RMS of the proper motions is 4.1 muas/yr per component on
 #   scales above 1 deg and 3.2 muas/yr above 10 deg; that of the parallaxes is
 #   8.0 and 7.1 muas. Those papers give no value for the proper motions on
-#   smaller scales, so the floor adopted below (the value above 1 deg) is a
-#   lower limit for a compact system. For the parallaxes, Lindegren et al.
+#   smaller scales; the floors used here were measured on the quasars (see
+#   the entry below). For the parallaxes, Lindegren et al.
 #   (Table 5) give 2.0-4.8 muas per source up to G = 17, 2.8-5.8 at G = 19 and
 #   5.7-10.7 at G = 20 (the first value for |ecliptic latitude| > 45 deg).
 # * Angular covariance: only that of the corrected parallaxes is published
@@ -392,10 +397,9 @@ DR3 = GaiaRelease(
 #   A = 0.12 P_4 + 0.18 P_5 + 0.70 P_9 exp(-theta / 20 deg) and
 #   B = J_0(6.37 theta) exp(-theta / 10 deg), and amplitudes that depend on
 #   the magnitude and on the ecliptic latitude. There is no function for the
-#   proper motions. The ``angular_covariance`` below is PROVISIONAL: sums of
-#   exponentials fitted here to those published numbers, to be replaced by
-#   the calibration on the DR4 data (quasars above 0.1 deg; member stars of
-#   globular clusters and dwarf galaxies below).
+#   proper motions. The ``angular_covariance`` of the entry below was
+#   measured on the DR4 data; before that calibration, these sums of
+#   exponentials were fitted to the published numbers:
 #   - Proper motions: 16.7 (muas/yr)^2 exp(-theta / 31.4 deg), which
 #     reproduces the six RMS values of Hernandez et al. (Table 12) for maps
 #     smoothed from 1 to 10 deg to within 0.13 muas/yr. It holds no
@@ -501,7 +505,7 @@ DR4 = GaiaRelease(
     # of the quasars, plus the small-scale term of the pairs of members of globular clusters brighter than
     # G = 18 (3.5 +- 4.6 muas^2 with a 0.3 deg scale; 54 +- 40 in DR3 with the same procedure).
     angular_covariance=AngularCovariance(pm=((4.0e-6, 13.0), (6.6e-6, 0.24)),
-                                         parallax=((8.7e-6, 5.0), (3.5e-6, 0.3))),
+                                         parallax=((8.6e-6, 5.0), (3.5e-6, 0.3))),
     # Code 31 in DR4 marks the five-parameter solutions of the source environment analysis (Harrison et al.
     # 2026), which have no calibration here: their errors are left as listed.
     error_inflation_5p=None,

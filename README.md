@@ -24,7 +24,7 @@ It works on dwarf galaxies and on globular and open clusters, from the
 position alone or from literature values, and it needs no login to the
 Gaia archive. The method and its validation on 103 Local Group dwarfs and
 95 globular clusters are described in
-[del Pino (2026)](https://arxiv.org/abs/2611.07227). Version 2.0 is a
+[del Pino (2026, A&A, in press)](https://arxiv.org/abs/2611.07227). Version 2.0 is a
 complete rewrite of the original
 [GetGaia](https://github.com/AndresdPM/GetGaia), used to measure the
 internal rotation of the Sagittarius dwarf in
@@ -35,6 +35,9 @@ and of the classical dwarf spheroidals in
 The [user manual](docs/manual/getgaia2_manual.pdf) documents every option
 and its effect, organized by the stages of the method, and every output:
 the columns added to the catalogs and every key of the summary.
+
+The member catalogs and run summaries of the systems of the paper, all
+from Gaia DR3, are in [`catalogs_dr3/`](catalogs_dr3/).
 
 ## Installation
 
@@ -61,21 +64,22 @@ Simbad resolves the name into coordinates, proper motion and angular size;
 every value can be overridden. `--quasars` measures the local systematics
 of the Gaia reference frame on the quasars of the field. `--blind` uses
 the position only. `--distance` (kpc) caps the internal dispersion of the
-system and rejects unphysical solutions. The first command takes a few
-minutes and ends with
+system and rejects unphysical solutions. A run takes a few minutes. The
+blind run of NGC 5466 in the paper
+(`getgaia --name "NGC 5466" --blind --quasars --threshold 0.9`) ends with
 
 ```
 ------------------------------ RESULTS -------------------------------
-Members: 3222 (4783 above the threshold, 3208.7 expected among the fitted stars)
-Detection significance: 1017.4 (7 stars predicted by the field in the object volume)
-      pmra (model) = -5.347 +- 0.004 (stat) +- 0.022 (sys)   intrinsic dispersion 0.029
-     pmdec (model) = -0.818 +- 0.003 (stat) +- 0.016 (sys)   intrinsic dispersion 0.023
-  parallax (model) = 0.061 +- 0.003 (stat) +- 0.022 (sys)   intrinsic dispersion 0.021
-      vlos (model) = 108.11 +- 0.50 (stat) +- 0.30 (sys) km/s   intrinsic dispersion 0.94 +- 0.69   (30.0 expected members with a velocity of 68; field -15 +- 32)
-   quasars: 1729/1729 used; offsets pmra -0.0176 +- 0.0089 (scatter 0.0434), pmdec +0.0038 +- 0.0075 (scatter 0.0457), parallax +0.0106 +- 0.0082 (scatter 0.0376)
+Members: 3205 (4757 above the threshold, 3245.9 expected among the fitted stars)
+Detection significance: 1050.7 (7 stars predicted by the field in the object volume)
+      pmra (model) = -5.347 +- 0.004 (stat) +- 0.022 (sys)   intrinsic dispersion 0.030
+     pmdec (model) = -0.818 +- 0.003 (stat) +- 0.016 (sys)   intrinsic dispersion 0.024
+  parallax (model) = 0.061 +- 0.003 (stat) +- 0.022 (sys)   intrinsic dispersion 0.022
+      vlos (model) = 108.11 +- 0.50 (stat) +- 0.30 (sys) km/s   intrinsic dispersion 0.94 +- 0.69   (30.0 expected members with a velocity of 439; field -16 +- 40)
+   quasars: 1729/1729 used; field offsets pmra -0.0176 +- 0.0089 (scatter 0.0434), pmdec +0.0038 +- 0.0075 (scatter 0.0457), parallax +0.0106 +- 0.0082 (scatter 0.0376)
       ...
-       sky: centre offset (-0.0011, -0.0004) deg, ellipticity 0.082, PA 106.7 deg, half-light radius 0.0591 deg
-   regions: object ellipse semi-major 0.278 deg (0.23 deg^2), field annulus 3.44 deg^2
+   profile: centre offset (-0.0011, -0.0004) deg, ellipticity 0.090, PA 106.3 deg, half-light radius 0.0603 deg
+   regions: object ellipse semi-major 0.279 deg (0.23 deg^2), field annulus 6.84 deg^2
 ----------------------------------------------------------------------
 ```
 
@@ -89,7 +93,7 @@ Everything goes to `./<name>/`:
 | `<name>_members.csv` | the members only |
 | `<name>_summary.json` | the systemic proper motion, parallax and velocity with their statistical, systematic and total errors and covariance matrices, the structural parameters, the detection test, the quasar analysis and the full configuration |
 | `<name>_selection.png`, `<name>_diagnostics.png` | the selection figure (all, rejected and member stars in the color-magnitude diagram, the proper-motion plane and the sky) and the diagnostics of the fit |
-| `<name>_quasars.csv` | the Gaia-CRF3 quasars of the field (with `--quasars`) |
+| `<name>_quasars.csv` | the quasars of the Gaia celestial reference frame in the field (Gaia-CRF3 in DR3, Gaia-CRF4 in DR4; with `--quasars`) |
 | `<name>_raw.csv`, `cache/`, `<name>_query.adql`, `<name>.log` | the raw download (reused by the next run), the ADQL query and the log |
 
 <p align="center">
@@ -160,7 +164,7 @@ selection = reselect(catalog, 0.9)     # member mask, n_members, expected contam
 from getgaia import PipelineConfig, MembershipConfig, run
 
 config = PipelineConfig(name="Fornax dSph", max_gmag=20.5, quasars=True,
-                        membership=MembershipConfig(field_components=3))
+                        membership=MembershipConfig(membership_threshold=0.9))
 result = run(config)
 print(result.summary["pmra_systemic"], result.summary["pmra_systemic_error_total"])
 members = result.members                 # pandas DataFrame
@@ -191,7 +195,8 @@ the error budget of a finished run with the quasar field, without refitting.
 5. **Detection and contamination.** The members are compared with what the
    model would select among the control-field stars placed at the same
    position (above).
-6. **Systematics.** With `--quasars`, the Gaia-CRF3 quasars within 3 deg are
+6. **Systematics.** With `--quasars`, the quasars of the Gaia celestial
+   reference frame (Gaia-CRF3 in DR3, Gaia-CRF4 in DR4) within 3 deg are
    interpolated to the footprint of the members with a Gaussian process
    whose prior is the angular covariance function of the reference frame.
    The result is the local offset of the frame and the systematic covariance
@@ -210,7 +215,8 @@ parallax zero point, quality thresholds, quasar table) lives in
 without touching the rest of the code.
 
 The DR4 entry follows the data model of the archive and was calibrated on
-the DR4 data on the day of the release (2 December 2026):
+the DR4 data on the day of the release (2 December 2026), as described in
+[del Pino et al. (2026, arXiv:2612.13680)](https://arxiv.org/abs/2612.13680):
 
 * The parallax bias (`tentative_parallax_bias`, Lindegren et al. 2026) and
   the quality criteria (`astrometric_gof_al` <= 3 in place of RUWE,
@@ -253,22 +259,23 @@ pytest -m network      # Simbad, a small archive download and a full Fornax run
 ## Citing
 
 If you use GetGaia, please cite
-[del Pino (2026), arXiv:2611.07227](https://arxiv.org/abs/2611.07227):
+[del Pino (2026), A&A, in press; arXiv:2611.07227](https://arxiv.org/abs/2611.07227):
 
 ```bibtex
 @ARTICLE{delPino2026,
   author        = {{del Pino}, Andr{\'e}s},
   title         = "{GetGaia 2.0: automatic membership and systemic motions of stellar systems with Gaia}",
-  journal       = {arXiv e-prints},
+  journal       = {Astronomy \& Astrophysics},
   year          = 2026,
-  month         = nov,
-  eid           = {arXiv:2611.07227},
+  note          = {in press},
   archivePrefix = {arXiv},
   eprint        = {2611.07227},
-  primaryClass  = {astro-ph.GA},
-  note          = {submitted to A\&A}
+  primaryClass  = {astro-ph.GA}
 }
 ```
+
+The calibration of Gaia DR4 (`--release dr4`) is described in
+[del Pino et al. (2026, arXiv:2612.13680)](https://arxiv.org/abs/2612.13680).
 
 The original GetGaia and its sequential selection were introduced and
 applied in

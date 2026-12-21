@@ -123,7 +123,7 @@ The summary is a flat dictionary with a few nested blocks. Numbers that are not 
 
 \subsubsection{Systemic motion and error budget}\label{sec:json-motion}
 
-The systemic PM and parallax are the mean of the object component of the model, with their statistical error from the inverse Fisher information (\paper{2.3.3}, Eq.~7), their systematic error from the quasars or the release floors, and the total error as the quadrature sum. The matrices are nested lists, rows and columns in the order of \key{systemic_covariance_labels} (\code{pmra}, \code{pmdec}, \code{parallax}; units (\masyr)$^2$, mas$\cdot$\masyr{} and mas$^2$ according to the element); without the parallax term they are $2 \times 2$.
+The systemic PM and parallax are the mean of the object component of the model, with their statistical error from the inverse Fisher information (\paper{2.3.3}, Eq.~3), their systematic error from the quasars or the release floors, and the total error as the quadrature sum. The matrices are nested lists, rows and columns in the order of \key{systemic_covariance_labels} (\code{pmra}, \code{pmdec}, \code{parallax}; units (\masyr)$^2$, mas$\cdot$\masyr{} and mas$^2$ according to the element); without the parallax term they are $2 \times 2$.
 
 \begin{keys}
 \key{pmra_systemic}, \key{pmdec_systemic}, \key{parallax_systemic} & Systemic PM (\masyr) and parallax (mas): the mean of the object Gaussian. With \opt{--quasar-correct} it is the value with the local quasar offset subtracted. \\
@@ -136,7 +136,7 @@ The systemic PM and parallax are the mean of the object component of the model, 
 \key{systemic_covariance_labels} & The order of the rows and columns of the three matrices. \\
 \key{systemic_covariance_statistical} & Statistical covariance $\mathbf{C}_{\rm stat}$, the inverse Fisher information of the mean. It carries the correlations between the components inherited from the individual \emph{Gaia} solutions. \\
 \key{systemic_covariance_systematic} & Systematic covariance: with quasars, the posterior covariance of the Gaussian process at the system plus the outer product of the local offset (dropped with \opt{--quasar-correct}); with the cone-mean estimator, the covariance of the offset plus the deconvolved scatter; without quasars, the diagonal of the release floors. \\
-\key{systemic_covariance_total} & $\mathbf{C}_{\rm tot}$ = statistical + systematic (Eq.~9 of the paper). The matrix to propagate into orbit integrations or comparisons with other systems. \\
+\key{systemic_covariance_total} & $\mathbf{C}_{\rm tot}$ = statistical + systematic (Eq.~7 of the paper). The matrix to propagate into orbit integrations or comparisons with other systems. \\
 \key{systematic_error_source} & \code{quasars (gaussian process)}, \code{quasars (cone mean)} or \code{release floor}. \\
 \key{quasar_offset_subtracted} & Whether the systemic motion was corrected for the local offset. \\
 \key{error_budget_previous} & Only after \code{rebudget}: the budget keys of the original run. \\

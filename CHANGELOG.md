@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+* `catalogs_dr3/`: the member catalogs and run summaries of the systems of
+  del Pino (2026), all from Gaia DR3 (see its README).
+* The paper is cited as accepted (A&A, in press), and the calibration of Gaia
+  DR4 as del Pino et al. (2026, arXiv:2612.13680). The help of the quality
+  options gives the defaults of both releases, and that of
+  `--no-quality-cut` says what it does: the stars above the threshold that
+  fail the screening are flagged as members too, while the model is still
+  fitted on the clean stars.
 * **Corrected flux excess in Gaia DR4.** DR4 lists neither
   `phot_bp_rp_excess_factor` nor its corrected value C\*; the archive computes
   C\* with the function `gaia_phot_bp_rp_excess_factor_corr`. GetGaia now
@@ -28,8 +36,8 @@
   thousands of pixels: none of them had any colour information, and every
   smoothing took tens of seconds, which was most of the run time of the DR4
   runs. The kernel width of a star is now capped at 1 mag
-  (`cmd.MAX_KERNEL_WIDTH`). DR3 is not affected (its largest colour error is
-  below 1 mag). **DR4 memberships of the faint stars change**: runs made
+  (`cmd.MAX_KERNEL_WIDTH`). DR3 has a few such sources as well.
+  **DR4 memberships of the faint stars change**: runs made
   before this fix should be repeated.
 * `--reject-unreliable`: rejects the sources flagged `unreliable_astrometry` or
   `unreliable_g_photometry` in Gaia DR4 before the membership model. Off by
@@ -40,9 +48,14 @@
 * Logo: "GetGaia" with a superscript 2 instead of "GetGaia 2.0", so that it
   stands for every 2.x version.
 * **Runs that took hours** on systems whose spatial profile the data do not
-  constrain (found with Gaia DR4 on distant dwarf galaxies). Three changes;
-  the results of the runs that converged before change at the level of the
-  tolerance of the EM.
+  constrain (found with Gaia DR4 on distant dwarf galaxies). Three changes,
+  which apply to every release. They can change the profile that a run
+  adopts, and with it part of the members: of 30 Gaia DR3 runs of
+  del Pino (2026) repeated with them and with the cap on the colour kernels
+  above, 17 give identical results and 13 change, with systemic proper
+  motions within 1.3 statistical errors of the published ones (the largest
+  change: Antlia II, which is then classified as contaminated). The catalogs
+  of the paper (`catalogs_dr3/`) were made before these changes.
   * `SkyProfile.fit`: a profile that runs to its upper size bound has no
     optimum, and the simplex only stopped at its maximum number of iterations
     (about a minute per fit). The search now stops once the scale radius has
@@ -61,8 +74,9 @@
     (`MembershipConfig.refit_max_rejections`, `refit_max_reversals`), and the
     fixed shape is kept.
 * **Gaia DR4** (`--release dr4`), checked against the archive on the day of the
-  release (2 December 2026) and calibrated on its data. DR3 keeps its own
-  corrections and thresholds.
+  release (2 December 2026) and calibrated on its data, as described in
+  del Pino et al. (2026, arXiv:2612.13680). DR3 keeps its own corrections and
+  thresholds.
   * Columns of `gaiadr4.gaia_source`: `astrometric_params` (copied to
     `astrometric_params_solved`), no `astrometric_excess_noise_sig`, no
     `phot_bp_rp_excess_factor` (recomputed from the fluxes), plus
@@ -81,7 +95,7 @@
   * Angular covariance and floors measured with the same quasars and with
     members of globular clusters, outside crowded regions: proper motions
     4.0 (muas/yr)^2 with a 13 deg scale plus 6.6 with 0.24 deg; parallaxes
-    8.7 muas^2 with 5 deg plus 3.5 with 0.3 deg; floors of 5.4 muas/yr and
+    8.6 muas^2 with 5 deg plus 3.5 with 0.3 deg; floors of 5.4 muas/yr and
     3.5 muas per source.
   * Acceleration of the solar system (new `solar_acceleration` of a release;
     DR4: 5.83 muas/yr towards (268.5, -32.2) deg, Gaia Collaboration, Klioner
@@ -161,7 +175,7 @@
 
 Complete rewrite of GetGaia as an installable package (`pip install -e .`,
 command `getgaia`). The method and its validation are described in
-[del Pino (2026, arXiv:2611.07227)](https://arxiv.org/abs/2611.07227).
+[del Pino (2026, A&A, in press; arXiv:2611.07227)](https://arxiv.org/abs/2611.07227).
 
 * Release registry (`getgaia.releases`) with Gaia DR3 fully configured and
   DR4 pre-registered (table `gaiadr4.gaia_source`, epoch J2017.5,

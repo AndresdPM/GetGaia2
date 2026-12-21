@@ -1,13 +1,16 @@
 """
 Access to the ESA Gaia archive.
 
-The archive limits the size of a single query result (3 million rows for
-anonymous users, 2 GB per download for registered users). To stay well below
-those limits, GetGaia first asks the archive for the G-magnitude histogram of
-the requested region (a cheap aggregate query), then splits the download into
-magnitude slices with at most ``max_rows`` sources each and fetches the slices
-concurrently. Every slice is cached on disk so that an interrupted download
-can be resumed.
+A cone is downloaded without waiting in the queue of asynchronous jobs: a
+first synchronous query lists the HEALPix pixels of the cone and their number
+of sources (:func:`healpix_pixels`), the pixels are grouped into
+``source_id`` intervals of at most ``max_rows`` sources (:func:`plan_units`),
+and each interval is retrieved through the synchronous interface in pages
+ordered by ``source_id``, several intervals at a time (:func:`download`).
+A query that fails is resubmitted as an asynchronous job (:func:`run_query`).
+Every interval is cached on disk, so that an interrupted download resumes
+where it stopped. Downloads made by earlier versions, in magnitude slices,
+are still read from the cache.
 """
 
 from __future__ import annotations

@@ -85,7 +85,9 @@ def build_parser() -> argparse.ArgumentParser:
                               "profile fit exceeds this fraction of the cone radius")
     regions.add_argument("--max-fit-stars", type=int, default=300_000,
                          help="stars that train the model; above this the control annulus is randomly subsampled")
-    regions.add_argument("--half-light-radius", type=float, help="literature half-light radius [deg], used if the profile fit fails")
+    regions.add_argument("--half-light-radius", type=float,
+                         help="literature half-light radius [deg]: starting point and reference of the profile fit, "
+                              "and the shape used if the fit fails")
     regions.add_argument("--ellipticity", type=float, help="literature ellipticity (1 - b/a)")
     regions.add_argument("--position-angle", type=float, help="literature position angle [deg, N through E]")
     regions.add_argument("--annulus-inner", type=float,
@@ -111,17 +113,22 @@ def build_parser() -> argparse.ArgumentParser:
     proc = parser.add_argument_group("processing")
     proc.add_argument("--no-zero-point", action="store_true", help="do not correct the parallax zero point")
     proc.add_argument("--no-inflate-errors", action="store_true", help="do not inflate the astrometric errors")
-    proc.add_argument("--no-quality-cut", action="store_true", help="fit the model on all stars")
+    proc.add_argument("--no-quality-cut", action="store_true",
+                      help="flag as members also the stars above the threshold that fail the quality screening "
+                           "(the model is always fitted on the clean stars)")
     proc.add_argument("--require-5p", action="store_true", help="use only 5-parameter solutions")
-    proc.add_argument("--max-ruwe", type=float, help="RUWE threshold (release default 1.4)")
+    proc.add_argument("--max-ruwe", type=float,
+                      help="RUWE threshold (release default: 1.4 for DR3; 1.15 for DR4, used only without "
+                           "astrometric_gof_al)")
     proc.add_argument("--reject-unreliable", action="store_true",
                       help="reject the sources flagged unreliable_astrometry or unreliable_g_photometry (Gaia DR4; "
                            "these flags are warnings and are not used by default)")
     proc.add_argument("--max-excess-noise-sig", type=float,
-                      help="astrometric_excess_noise_sig threshold (release default 2)")
+                      help="astrometric_excess_noise_sig threshold (release default: 2 for DR3; the column is not in DR4)")
     proc.add_argument("--max-ipd-amplitude", type=float,
-                      help="ipd_gof_harmonic_amplitude threshold (release default 0.2)")
-    proc.add_argument("--min-visibility-periods", type=int, help="visibility_periods_used minimum (default 9)")
+                      help="ipd_gof_harmonic_amplitude threshold (release default: 0.2 for DR3, 2 for DR4)")
+    proc.add_argument("--min-visibility-periods", type=int,
+                      help="visibility_periods_used minimum (release default: 9 for DR3, 8 for DR4)")
     proc.add_argument("--flux-excess-sigma", type=float,
                       help="photometric screening: |C*| within this many times its expected scatter "
                            "(default: 3 for DR3; off for DR4, where it has to be asked for; 0 switches it off)")
