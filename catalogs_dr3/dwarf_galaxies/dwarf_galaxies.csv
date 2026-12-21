@@ -1,0 +1,59 @@
+name,result_class,tier,marginal,contaminated,n_members,pmra_systemic,pmdec_systemic,pmra_systemic_error_total,pmdec_systemic_error_total,detection_significance,contamination_fraction,members_file,summary_file
+Sculptor dSph,M,1,False,False,6604,0.1015,-0.1542,0.0191,0.0156,1072.2356,0.0032,dwarf_galaxies/Sculptor_dSph_members.csv.gz,dwarf_galaxies/Sculptor_dSph_summary.json
+Fornax dSph,M,1,False,False,19982,0.3819,-0.3588,0.0106,0.0116,2321.6548,0.0026,dwarf_galaxies/Fornax_dSph_members.csv.gz,dwarf_galaxies/Fornax_dSph_summary.json
+Carina dSph,M,1,False,False,2044,0.5449,0.1225,0.0157,0.0163,108.2065,0.0773,dwarf_galaxies/Carina_dSph_members.csv.gz,dwarf_galaxies/Carina_dSph_summary.json
+Sextans dSph,M,1,False,False,1307,-0.4061,0.0172,0.018,0.0185,85.5235,0.0624,dwarf_galaxies/Sextans_dSph_members.csv.gz,dwarf_galaxies/Sextans_dSph_summary.json
+Leo I dSph,M,1,False,False,1191,-0.0458,-0.1156,0.025,0.0344,529.8984,0.002,dwarf_galaxies/Leo_I_dSph_members.csv.gz,dwarf_galaxies/Leo_I_dSph_summary.json
+Leo II dSph,M,1,False,False,313,-0.107,-0.1399,0.0375,0.0358,167.5483,0.0045,dwarf_galaxies/Leo_II_dSph_members.csv.gz,dwarf_galaxies/Leo_II_dSph_summary.json
+Draco dSph,M,1,False,False,1568,0.0435,-0.1891,0.0161,0.016,186.4647,0.0184,dwarf_galaxies/Draco_dSph_members.csv.gz,dwarf_galaxies/Draco_dSph_summary.json
+Ursa Minor dSph,M,1,False,False,1915,-0.128,0.0706,0.0148,0.0139,192.5993,0.0216,dwarf_galaxies/Ursa_Minor_dSph_members.csv.gz,dwarf_galaxies/Ursa_Minor_dSph_summary.json
+Bootes I,M,1,False,False,184,-0.3967,-1.0669,0.0261,0.0195,23.6582,0.0875,dwarf_galaxies/Bootes_I_members.csv.gz,dwarf_galaxies/Bootes_I_summary.json
+Bootes II,M,1,False,False,22,-2.4646,-0.4614,0.0766,0.0611,7.7945,0.0475,dwarf_galaxies/Bootes_II_members.csv.gz,dwarf_galaxies/Bootes_II_summary.json
+Bootes III,M,4,False,True,45,-1.1236,-0.8566,0.0321,0.0163,5.8139,0.1874,dwarf_galaxies/Bootes_III_members.csv.gz,dwarf_galaxies/Bootes_III_summary.json
+Bootes IV,N,3,True,False,2,0.2104,0.0738,0.1976,0.2591,2.4843,0.0772,dwarf_galaxies/Bootes_IV_members.csv.gz,dwarf_galaxies/Bootes_IV_summary.json
+Bootes V,M,3,False,False,6,-0.2132,-0.2753,0.0612,0.0859,4.6566,0.006,dwarf_galaxies/Bootes_V_members.csv.gz,dwarf_galaxies/Bootes_V_summary.json
+Canes Venatici I,M,1,False,False,142,-0.1017,-0.1124,0.0344,0.025,38.4993,0.0345,dwarf_galaxies/Canes_Venatici_I_members.csv.gz,dwarf_galaxies/Canes_Venatici_I_summary.json
+Canes Venatici II,M,1,False,False,14,-0.1573,-0.2554,0.1222,0.0928,12.7206,0.0105,dwarf_galaxies/Canes_Venatici_II_members.csv.gz,dwarf_galaxies/Canes_Venatici_II_summary.json
+NAME Coma Dwarf Galaxy,M,1,False,False,37,0.3517,-1.7365,0.0381,0.0339,9.6909,0.0279,dwarf_galaxies/NAME_Coma_Dwarf_Galaxy_members.csv.gz,dwarf_galaxies/NAME_Coma_Dwarf_Galaxy_summary.json
+NAME Hercules Dwarf Galaxy,M,1,False,False,31,-0.0379,-0.3525,0.053,0.0474,10.436,0.0482,dwarf_galaxies/NAME_Hercules_Dwarf_Galaxy_members.csv.gz,dwarf_galaxies/NAME_Hercules_Dwarf_Galaxy_summary.json
+Leo IV,M,3,False,False,5,-0.1499,-0.2945,0.1431,0.1102,3.2387,0.0442,dwarf_galaxies/Leo_IV_members.csv.gz,dwarf_galaxies/Leo_IV_summary.json
+Leo V,M,3,False,False,7,0.0772,-0.3285,0.2409,0.1744,4.4017,0.0131,dwarf_galaxies/Leo_V_members.csv.gz,dwarf_galaxies/Leo_V_summary.json
+Leo T,M,3,False,False,6,0.0509,-0.1105,0.4459,0.2629,5.1946,0.0288,dwarf_galaxies/Leo_T_members.csv.gz,dwarf_galaxies/Leo_T_summary.json
+Segue 1,M,3,False,False,10,-2.0485,-3.4341,0.0565,0.0483,6.1333,0.0309,dwarf_galaxies/Segue_1_members.csv.gz,dwarf_galaxies/Segue_1_summary.json
+Segue 2,M,1,False,False,15,1.3969,-0.3641,0.0669,0.0621,6.6036,0.0692,dwarf_galaxies/Segue_2_members.csv.gz,dwarf_galaxies/Segue_2_summary.json
+Ursa Major I,M,1,False,False,62,-0.3946,-0.7395,0.0464,0.0412,13.921,0.0701,dwarf_galaxies/Ursa_Major_I_members.csv.gz,dwarf_galaxies/Ursa_Major_I_summary.json
+Ursa Major II,M,1,False,False,38,1.7447,-1.8946,0.0322,0.028,9.5617,0.0259,dwarf_galaxies/Ursa_Major_II_members.csv.gz,dwarf_galaxies/Ursa_Major_II_summary.json
+Willman 1,M,3,False,False,9,0.2726,-1.1138,0.0871,0.0828,6.5134,0.0152,dwarf_galaxies/Willman_1_members.csv.gz,dwarf_galaxies/Willman_1_summary.json
+Hydrus I,M,1,False,False,86,3.7852,-1.4997,0.0224,0.0211,12.9933,0.0461,dwarf_galaxies/Hydrus_I_members.csv.gz,dwarf_galaxies/Hydrus_I_summary.json
+Horologium I,M,1,False,False,17,0.8993,-0.5899,0.0506,0.0435,8.2322,0.0511,dwarf_galaxies/Horologium_I_members.csv.gz,dwarf_galaxies/Horologium_I_summary.json
+Reticulum II,M,3,False,False,50,2.356,-1.3543,0.0354,0.0325,16.0964,0.051,dwarf_galaxies/Reticulum_II_members.csv.gz,dwarf_galaxies/Reticulum_II_summary.json
+Eridanus II,M,1,False,False,17,0.1334,0.0824,0.1092,0.1309,10.1388,0.0689,dwarf_galaxies/Eridanus_II_members.csv.gz,dwarf_galaxies/Eridanus_II_summary.json
+Eridanus IV,M,3,False,False,31,0.255,-0.1158,0.0535,0.0475,7.0803,0.0593,dwarf_galaxies/Eridanus_IV_members.csv.gz,dwarf_galaxies/Eridanus_IV_summary.json
+Tucana II,M,4,False,True,26,0.8827,-1.2807,0.0221,0.0266,4.3656,0.1262,dwarf_galaxies/Tucana_II_members.csv.gz,dwarf_galaxies/Tucana_II_summary.json
+Tucana III,M,3,False,False,25,-0.0309,-1.5434,0.0394,0.0591,9.6296,0.0935,dwarf_galaxies/Tucana_III_members.csv.gz,dwarf_galaxies/Tucana_III_summary.json
+Tucana IV,N,3,True,False,9,0.5858,-1.5928,0.048,0.063,2.4849,0.1512,dwarf_galaxies/Tucana_IV_members.csv.gz,dwarf_galaxies/Tucana_IV_summary.json
+Grus II,M,4,False,False,17,0.3894,-1.4648,0.0325,0.0365,6.2203,0.0704,dwarf_galaxies/Grus_II_members.csv.gz,dwarf_galaxies/Grus_II_summary.json
+Phoenix II,M,3,False,False,8,0.5006,-1.1977,0.0545,0.0658,6.4523,0.0172,dwarf_galaxies/Phoenix_II_members.csv.gz,dwarf_galaxies/Phoenix_II_summary.json
+NAME Pic I,M,3,False,False,7,0.1579,0.0541,0.0949,0.1242,6.5643,0.0185,dwarf_galaxies/NAME_Pic_I_members.csv.gz,dwarf_galaxies/NAME_Pic_I_summary.json
+Columba I,M,3,False,False,5,0.202,-0.4168,0.0747,0.083,3.9293,0.0404,dwarf_galaxies/Columba_I_members.csv.gz,dwarf_galaxies/Columba_I_summary.json
+Carina II,M,3,False,False,37,1.8928,0.1507,0.0286,0.0265,7.7437,0.0442,dwarf_galaxies/Carina_II_members.csv.gz,dwarf_galaxies/Carina_II_summary.json
+Carina III,M,3,False,False,7,3.0854,1.3636,0.047,0.0746,5.5332,0.0205,dwarf_galaxies/Carina_III_members.csv.gz,dwarf_galaxies/Carina_III_summary.json
+Crater II,M,3,False,False,200,-0.0711,-0.1099,0.0257,0.0173,16.2807,0.048,dwarf_galaxies/Crater_II_members.csv.gz,dwarf_galaxies/Crater_II_summary.json
+Aquarius II,M,3,False,False,3,-0.0785,0.3463,0.4204,0.3458,3.2135,0.0395,dwarf_galaxies/Aquarius_II_members.csv.gz,dwarf_galaxies/Aquarius_II_summary.json
+Draco II,M,1,False,False,28,0.9798,0.8846,0.0427,0.0458,7.5972,0.0513,dwarf_galaxies/Draco_II_members.csv.gz,dwarf_galaxies/Draco_II_summary.json
+Sagittarius II,M,1,False,False,53,-0.7785,-0.9064,0.0433,0.0307,18.1291,0.0197,dwarf_galaxies/Sagittarius_II_members.csv.gz,dwarf_galaxies/Sagittarius_II_summary.json
+Triangulum II,M,3,False,False,6,0.5983,0.0999,0.0642,0.0709,3.3077,0.0132,dwarf_galaxies/Triangulum_II_members.csv.gz,dwarf_galaxies/Triangulum_II_summary.json
+Cetus II,M,3,False,False,2,2.8497,0.4733,0.0708,0.0702,3.1433,0.0126,dwarf_galaxies/Cetus_II_members.csv.gz,dwarf_galaxies/Cetus_II_summary.json
+Pegasus IV,M,3,False,False,13,0.3336,-0.2222,0.0881,0.0928,6.631,0.0442,dwarf_galaxies/Pegasus_IV_members.csv.gz,dwarf_galaxies/Pegasus_IV_summary.json
+Hydra II,M,3,False,False,13,-0.4542,-0.0728,0.1452,0.1129,7.5395,0.0295,dwarf_galaxies/Hydra_II_members.csv.gz,dwarf_galaxies/Hydra_II_summary.json
+Antlia II,M,1,False,False,243,-0.1353,0.0355,0.0158,0.0143,10.6531,0.0916,dwarf_galaxies/Antlia_II_members.csv.gz,dwarf_galaxies/Antlia_II_summary.json
+Centaurus I,M,3,False,False,12,-0.1262,-0.2196,0.0573,0.0525,7.8484,0.0094,dwarf_galaxies/Centaurus_I_members.csv.gz,dwarf_galaxies/Centaurus_I_summary.json
+DELVE 2,M,3,False,False,7,0.9642,-0.9978,0.1227,0.099,4.9508,0.0222,dwarf_galaxies/DELVE_2_members.csv.gz,dwarf_galaxies/DELVE_2_summary.json
+NAME Phoenix Dwarf Galaxy,M,1,False,False,207,0.1048,-0.0762,0.0359,0.0413,136.8509,0.0039,dwarf_galaxies/NAME_Phoenix_Dwarf_Galaxy_members.csv.gz,dwarf_galaxies/NAME_Phoenix_Dwarf_Galaxy_summary.json
+NGC 6822,M,1,False,False,1382,-0.0478,-0.0722,0.0219,0.0202,135.0091,0.0216,dwarf_galaxies/NGC_6822_members.csv.gz,dwarf_galaxies/NGC_6822_summary.json
+IC 1613,M,1,False,False,584,0.0432,-0.0126,0.0265,0.023,232.0111,0.0055,dwarf_galaxies/IC_1613_members.csv.gz,dwarf_galaxies/IC_1613_summary.json
+Leo A,M,1,False,False,46,-0.1832,-0.0825,0.0926,0.0896,38.5379,0.0051,dwarf_galaxies/Leo_A_members.csv.gz,dwarf_galaxies/Leo_A_summary.json
+IC 10,M,2,False,False,29,0.0813,-0.0968,0.0525,0.0549,11.0642,0.009,dwarf_galaxies/IC_10_members.csv.gz,dwarf_galaxies/IC_10_summary.json
+M 32,M,1,False,False,6754,0.0293,-0.0414,0.0118,0.0114,182.5976,0.0647,dwarf_galaxies/M_32_members.csv.gz,dwarf_galaxies/M_32_summary.json
+NGC 205,M,1,False,False,6176,0.0219,-0.0451,0.0123,0.0108,141.7014,0.078,dwarf_galaxies/NGC_205_members.csv.gz,dwarf_galaxies/NGC_205_summary.json
+NGC 185,N,3,True,False,2,-0.0353,-0.0119,0.1266,0.0989,2.1288,0.1119,dwarf_galaxies/NGC_185_members.csv.gz,dwarf_galaxies/NGC_185_summary.json

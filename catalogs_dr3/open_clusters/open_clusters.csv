@@ -1,0 +1,2 @@
+name,result_class,tier,marginal,contaminated,n_members,pmra_systemic,pmdec_systemic,pmra_systemic_error_total,pmdec_systemic_error_total,detection_significance,contamination_fraction,members_file,summary_file
+NGC 2682,M,1,False,False,1468,-10.9534,-2.9183,0.014,0.018,230.2495,0.0118,open_clusters/NGC_2682_members.csv.gz,open_clusters/NGC_2682_summary.json

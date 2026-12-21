@@ -1,0 +1,486 @@
+{
+  "getgaia_version": "2.0.0",
+  "release": "dr3",
+  "archive_table": "gaiadr3.gaia_source",
+  "target": {
+    "name": "NGC 5139",
+    "ra": 201.697,
+    "dec": -47.479472,
+    "pmra": null,
+    "pmdec": null,
+    "pm_error": null,
+    "parallax": null,
+    "radial_velocity": null,
+    "major_axis": null,
+    "pm_source": null,
+    "object_type": null,
+    "main_id": null,
+    "position_source": "user"
+  },
+  "search_radius": 1.0,
+  "pm_guess": [
+    -3.253114632304882,
+    -6.759542035557732
+  ],
+  "pm_guess_source": "finder",
+  "blind": true,
+  "lock_dispersion": null,
+  "distance_estimate": {
+    "aperture_radius": 0.27864321608040205,
+    "n_in_aperture": 37417,
+    "n_field_in_aperture_expected": 207.17808346853622,
+    "parallax_excess": 0.17856198254076938,
+    "parallax_excess_error": 0.0025637646512777948,
+    "method": "parallax",
+    "distance_kpc": 5.600296243192077
+  },
+  "finder": {
+    "pmra": -3.253114632304882,
+    "pmdec": -6.759542035557732,
+    "pmra_error": 0.0024168349820599608,
+    "pmdec_error": 0.0022614609728730324,
+    "parallax": 0.1879970868484403,
+    "significance": 216.90985872873293,
+    "half_radius": 0.27864321608040205,
+    "aperture_radius": 1.0,
+    "n_stars": 70319,
+    "allowed": true,
+    "rejected_because": null,
+    "candidates": [
+      {
+        "pmra": -3.253114632304882,
+        "pmdec": -6.759542035557732,
+        "pmra_error": 0.0024168349820599608,
+        "pmdec_error": 0.0022614609728730324,
+        "parallax": 0.1879970868484403,
+        "significance": 216.90985872873293,
+        "half_radius": 0.27864321608040205,
+        "aperture_radius": 1.0,
+        "n_stars": 70319,
+        "allowed": true,
+        "rejected_because": null
+      }
+    ],
+    "chosen_index": 1,
+    "pm_members_minus_finder": [
+      -0.0013117118710890274,
+      -0.004097862067177438
+    ],
+    "pm_members_minus_finder_sigma": 1.4991096553796621
+  },
+  "finder_consistent": true,
+  "finder_threshold": 3.0,
+  "detection_threshold": 3.0,
+  "detected": true,
+  "field_radius": 3.0,
+  "regions": {
+    "field_radius": 3.0,
+    "object_boundary_radius": 1.3221610805402702,
+    "area_total": 28.26787483162077,
+    "area_object": 5.2071750000000865,
+    "area_field": 23.06069983162068,
+    "n_preselected": 134754,
+    "preliminary_object_fraction": 0.5795601139415357,
+    "preliminary_profile_source": "fit",
+    "n_passes": 1,
+    "profile_light_in_annulus": 0.0023039024828498795,
+    "preliminary_profile_kind": "exponential",
+    "preliminary_profile_center_x": 0.008629054858237922,
+    "preliminary_profile_center_y": 0.0018012357291692035,
+    "preliminary_profile_ellipticity": 0.05184304766927047,
+    "preliminary_profile_position_angle": 113.20730470135395,
+    "preliminary_profile_scale_radius": 0.17132394859080818,
+    "preliminary_profile_half_light_radius": 0.28754154911738294,
+    "preliminary_profile_at_size_bound": false
+  },
+  "membership_threshold": 0.9,
+  "n_downloaded": 1482495,
+  "n_clean": 1193226,
+  "n_fitted": 300000,
+  "n_above_threshold": 151692,
+  "config": {
+    "name": "NGC 5139",
+    "release": "dr3",
+    "ra": 201.697,
+    "dec": -47.479472,
+    "pmra": null,
+    "pmdec": null,
+    "parallax": null,
+    "distance_kpc": null,
+    "sigma_v_max": 30.0,
+    "search_radius": null,
+    "field_radius": null,
+    "use_simbad": false,
+    "min_gmag": null,
+    "max_gmag": 21.0,
+    "pm_halfwidth": 5.0,
+    "parallax_range": [
+      -5.0,
+      2.0
+    ],
+    "max_pm_error": null,
+    "max_parallax_error": null,
+    "max_rows": 20000,
+    "workers": 4,
+    "resume": true,
+    "archive_login": false,
+    "preselect": true,
+    "run_finder": true,
+    "pm_fallback": null,
+    "ask_pm": true,
+    "blind": true,
+    "blind_max_search_radius": 1.0,
+    "finder_threshold": 3.0,
+    "detection_threshold": 3.0,
+    "max_velocity": 1000.0,
+    "max_contamination": 0.1,
+    "lock_dispersion": null,
+    "pm_tolerance": 1.0,
+    "annulus_contrast": 0.1,
+    "annulus_inner": null,
+    "iterate_regions": true,
+    "iterate_regions_threshold": 0.02,
+    "iterate_regions_min_change": 0.1,
+    "max_fit_stars": 300000,
+    "min_annulus_stars": 500,
+    "max_field_radius": 3.0,
+    "max_object_fraction": 0.5,
+    "half_light_radius": null,
+    "ellipticity": null,
+    "position_angle": null,
+    "flag_quasars": true,
+    "quasars": true,
+    "quasar_radius": 3.0,
+    "quasar_correct": false,
+    "quasar_floors": false,
+    "use_rv": true,
+    "rv_catalog": null,
+    "rv_columns": {
+      "ra": "ra",
+      "dec": "dec",
+      "id": "source_id",
+      "rv": "rv",
+      "err": "rv_error"
+    },
+    "rv_match_radius": 1.0,
+    "rv_epoch": null,
+    "rv_prefer": "combine",
+    "rv_systematic": 0.0,
+    "parallax_zero_point": true,
+    "inflate_errors": true,
+    "quality_cut": true,
+    "require_5p": false,
+    "quality": null,
+    "membership": {
+      "use_parallax": true,
+      "use_cmd": true,
+      "use_sky": true,
+      "sky_profile": "exponential",
+      "max_scale_fraction": 0.15,
+      "field_components": 4,
+      "field_from_region": true,
+      "extragalactic_component": true,
+      "extragalactic_dispersion": 0.03,
+      "use_systematics": true,
+      "systematics": null,
+      "cmd_floor": [
+        0.02,
+        0.02
+      ],
+      "cmd_pixel": [
+        0.01,
+        0.02
+      ],
+      "cmd_adaptive": true,
+      "min_field_dispersion": 0.2,
+      "initial_dispersion": 0.1,
+      "pm_prior_sigma": 0.5,
+      "max_object_dispersion": 1.0,
+      "min_sky_members": 30.0,
+      "refit_max_size_ratio": 1.5,
+      "significance_radii": 2.5,
+      "max_iter": 200,
+      "tol": 0.0001,
+      "tol_loglike": 1e-05,
+      "inner_iter": 10,
+      "membership_threshold": 0.9,
+      "random_state": 0,
+      "use_rv": true,
+      "rv_field_sigma": 100.0,
+      "rv_field_min_sigma": 30.0,
+      "rv_field_min_stars": 30,
+      "rv_min_dispersion": 0.5,
+      "rv_max_dispersion": null,
+      "rv_min_members": 3.0
+    },
+    "interactive": false,
+    "plots": false,
+    "output_dir": "/mnt/nvme2/Work/Gaia/GetGaia/runs/tiers_clusters_final/tier1"
+  },
+  "contamination_fraction": 0.0037151368546408216,
+  "result_class": "M",
+  "velocity_exceeded": null,
+  "pmra_members_weighted_mean": -3.254588365022792,
+  "pmra_members_weighted_mean_error": 0.0004364881644911873,
+  "pmra_members_mean": -3.2406188250896073,
+  "pmra_members_mean_error": 0.002374673053171204,
+  "pmra_members_median": -3.2477857146217155,
+  "pmra_members_median_error": 0.00297617773753947,
+  "pmra_members_std": 0.647567194583102,
+  "pmdec_members_weighted_mean": -6.755711038533946,
+  "pmdec_members_weighted_mean_error": 0.0004282840995202085,
+  "pmdec_members_mean": -6.800092035941724,
+  "pmdec_members_mean_error": 0.0022665672818340363,
+  "pmdec_members_median": -6.778403353990145,
+  "pmdec_members_median_error": 0.002840688774322598,
+  "pmdec_members_std": 0.6180870305792344,
+  "parallax_members_weighted_mean": 0.19041381557444295,
+  "parallax_members_weighted_mean_error": 0.0004908993228068461,
+  "parallax_members_mean": 0.15557821255347454,
+  "parallax_members_mean_error": 0.0020132863267374778,
+  "parallax_members_median": 0.1853847572629625,
+  "parallax_members_median_error": 0.002523251753300081,
+  "parallax_members_std": 0.5490179697608725,
+  "vlos_members_weighted_mean": 234.66093197672404,
+  "vlos_members_weighted_mean_error": 0.07978548534721366,
+  "vlos_members_mean": 235.2430651742998,
+  "vlos_members_mean_error": 0.4689674162411667,
+  "vlos_members_median": 234.60067749023438,
+  "vlos_members_median_error": 0.5877568627750543,
+  "vlos_members_std": 13.575765575674406,
+  "n_members_effective": 837.9986556844314,
+  "n_members": 74343,
+  "n_members_expected": 75770.42791696177,
+  "n_field_in_aperture_expected": 745.8956410144312,
+  "n_field_members_expected": 276.1944191845626,
+  "detection_significance": 2679.6316332975775,
+  "em_converged": true,
+  "em_iterations": 7,
+  "pmra_systemic": -3.254426344175971,
+  "pmra_systemic_error_statistical": 0.0018441481236355203,
+  "pmra_intrinsic_dispersion": 0.3661755248771744,
+  "pmdec_systemic": -6.763639897624909,
+  "pmdec_systemic_error_statistical": 0.001741521720332696,
+  "pmdec_intrinsic_dispersion": 0.35466023189565243,
+  "parallax_systemic": 0.19025507319366866,
+  "parallax_systemic_error_statistical": 0.000733688336660652,
+  "parallax_intrinsic_dispersion": 0.0448233335614059,
+  "profile_kind": "exponential",
+  "profile_center_x": 0.0048078195347219695,
+  "profile_center_y": 0.002989871349443373,
+  "profile_ellipticity": 0.06049128296156052,
+  "profile_position_angle": 110.40377980111336,
+  "profile_scale_radius": 0.1599498204296411,
+  "profile_half_light_radius": 0.26845178111808815,
+  "profile_at_size_bound": false,
+  "profile_source": "fit",
+  "vlos_systemic": 235.02784468827033,
+  "vlos_systemic_error_statistical": 0.4023904017642929,
+  "vlos_intrinsic_dispersion": 9.91105940028309,
+  "vlos_intrinsic_dispersion_error": 0.3218879031962532,
+  "vlos_field_mean": -2.5503055551715046,
+  "vlos_field_dispersion": 46.33149008464741,
+  "n_vlos_fitted": 4778,
+  "n_vlos_members_expected": 835.8250289216762,
+  "systemic_covariance_statistical": [
+    [
+      3.40088230190841e-06,
+      -1.3181568455375947e-07,
+      -5.1950145365756e-08
+    ],
+    [
+      -1.3181568455375942e-07,
+      3.0328979023905534e-06,
+      1.665702539062581e-07
+    ],
+    [
+      -5.1950145365756e-08,
+      1.665702539062581e-07,
+      5.382985753518741e-07
+    ]
+  ],
+  "quasars": {
+    "method": "gaussian process",
+    "radius": 3.0,
+    "n_quasars_used": 671,
+    "n_quasars_total": 671,
+    "chi2_reduced": 0.9268405486254964,
+    "pmra_offset_field": 0.004981897356845522,
+    "pmra_offset_field_error": 0.014438356785034759,
+    "pmra_scatter_field": 0.07843200646771535,
+    "pmra_offset_local": 0.001210547325710875,
+    "pmra_offset_local_error": 0.014171640102827222,
+    "pmra_offset_local_prior_error": 0.018697188549507564,
+    "pmdec_offset_field": -0.01871993147801135,
+    "pmdec_offset_field_error": 0.01136602660307589,
+    "pmdec_scatter_field": 0.042815280819403966,
+    "pmdec_offset_local": -0.015655591381099704,
+    "pmdec_offset_local_error": 0.013321451806589628,
+    "pmdec_offset_local_prior_error": 0.018697188549507564,
+    "parallax_offset_field": 0.03736410990692305,
+    "parallax_offset_field_error": 0.013476436740450841,
+    "parallax_scatter_field": 0.04482665249607145,
+    "parallax_offset_local": 0.015682900603783464,
+    "parallax_offset_local_error": 0.014980627158632125,
+    "parallax_offset_local_prior_error": 0.016863786175100325,
+    "offset_local_covariance": [
+      [
+        0.00020083538320406073,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0001774610782352901,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0002244191900659464
+      ]
+    ],
+    "covariance_labels": [
+      "pmra",
+      "pmdec",
+      "parallax"
+    ]
+  },
+  "systematic_error_source": "quasars (gaussian process)",
+  "systemic_covariance_systematic": [
+    [
+      0.00020230080803184647,
+      -1.895183427881247e-05,
+      1.898489338529954e-05
+    ],
+    [
+      -1.895183427881247e-05,
+      0.0004225586197272534,
+      -0.00024552508352323576
+    ],
+    [
+      1.898489338529954e-05,
+      -0.00024552508352323576,
+      0.00047037256141409814
+    ]
+  ],
+  "systemic_covariance_total": [
+    [
+      0.00020570169033375487,
+      -1.9083649963366226e-05,
+      1.8932943239933782e-05
+    ],
+    [
+      -1.9083649963366226e-05,
+      0.00042559151762964397,
+      -0.0002453585132693295
+    ],
+    [
+      1.8932943239933782e-05,
+      -0.0002453585132693295,
+      0.00047091085998945
+    ]
+  ],
+  "pmra_systemic_error_systematic": 0.014223248856426807,
+  "pmra_systemic_error_total": 0.014342304219816106,
+  "pmdec_systemic_error_systematic": 0.020556230678975496,
+  "pmdec_systemic_error_total": 0.02062986954950622,
+  "parallax_systemic_error_systematic": 0.021688074174856978,
+  "parallax_systemic_error_total": 0.02170048063959529,
+  "quasar_offset_subtracted": false,
+  "vlos_systemic_error_systematic": 0.3,
+  "vlos_systemic_error_total": 0.5019143706171691,
+  "vlos_members_by_source": {
+    "none": 73536,
+    "gaia": 838
+  },
+  "systemic_covariance_with_vlos_labels": [
+    "pmra",
+    "pmdec",
+    "parallax",
+    "vlos"
+  ],
+  "systemic_covariance_with_vlos_statistical": [
+    [
+      3.40088230190841e-06,
+      -1.3181568455375947e-07,
+      -5.1950145365756e-08,
+      0.0
+    ],
+    [
+      -1.3181568455375942e-07,
+      3.0328979023905534e-06,
+      1.665702539062581e-07,
+      0.0
+    ],
+    [
+      -5.1950145365756e-08,
+      1.665702539062581e-07,
+      5.382985753518741e-07,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      0.16191803543202907
+    ]
+  ],
+  "systemic_covariance_with_vlos_total": [
+    [
+      0.00020570169033375487,
+      -1.9083649963366226e-05,
+      1.8932943239933782e-05,
+      0.0
+    ],
+    [
+      -1.9083649963366226e-05,
+      0.00042559151762964397,
+      -0.0002453585132693295,
+      0.0
+    ],
+    [
+      1.8932943239933782e-05,
+      -0.0002453585132693295,
+      0.00047091085998945,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      0.25191803543202906
+    ]
+  ],
+  "systemic_covariance_labels": [
+    "pmra",
+    "pmdec",
+    "parallax"
+  ],
+  "systemic_covariance_with_vlos_systematic": [
+    [
+      0.00020230080803184647,
+      -1.895183427881247e-05,
+      1.898489338529954e-05,
+      0.0
+    ],
+    [
+      -1.895183427881247e-05,
+      0.0004225586197272534,
+      -0.00024552508352323576,
+      0.0
+    ],
+    [
+      1.898489338529954e-05,
+      -0.00024552508352323576,
+      0.00047037256141409814,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      0.09
+    ]
+  ]
+}
