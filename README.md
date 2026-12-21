@@ -24,7 +24,9 @@ It works on dwarf galaxies and on globular and open clusters, from the
 position alone or from literature values, and it needs no login to the
 Gaia archive. The method and its validation on 103 Local Group dwarfs and
 95 globular clusters are described in
-[del Pino (2026, A&A, in press)](https://arxiv.org/abs/2611.07227). Version 2.0 is a
+[del Pino (2026, A&A, in press)](https://arxiv.org/abs/2611.07227), and the
+support for Gaia DR4 in
+[del Pino et al. (2026)](https://arxiv.org/abs/2612.13680). Version 2.0 is a
 complete rewrite of the original
 [GetGaia](https://github.com/AndresdPM/GetGaia), used to measure the
 internal rotation of the Sagittarius dwarf in
@@ -274,8 +276,24 @@ If you use GetGaia, please cite
 }
 ```
 
-The calibration of Gaia DR4 (`--release dr4`) is described in
-[del Pino et al. (2026, arXiv:2612.13680)](https://arxiv.org/abs/2612.13680).
+If you use GetGaia with Gaia DR4 (`--release dr4`), please also cite
+[del Pino et al. (2026), arXiv:2612.13680](https://arxiv.org/abs/2612.13680),
+which describes the support for DR4 and its calibration:
+
+```bibtex
+@ARTICLE{delPino2026b,
+  author        = {{del Pino}, Andr{\'e}s and {Mart{\'\i}nez-Garc{\'\i}a}, A.~M. and {Watkins}, L.~L. and
+                   {van der Marel}, R.~P. and {Arroyo-Polonio}, J.~M. and {McKinnon}, K.~A. and
+                   {Alzate-Trujillo}, J.~A.},
+  title         = "{Motions of the Local Group dwarf galaxies with Gaia DR4. Systemic proper motions and internal velocity dispersions}",
+  journal       = {arXiv e-prints},
+  year          = 2026,
+  month         = dec,
+  eid           = {arXiv:2612.13680},
+  archivePrefix = {arXiv},
+  eprint        = {2612.13680}
+}
+```
 
 The original GetGaia and its sequential selection were introduced and
 applied in
