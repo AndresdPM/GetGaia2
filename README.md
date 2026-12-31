@@ -266,7 +266,7 @@ If you use GetGaia, please cite
 ```bibtex
 @ARTICLE{delPino2026,
   author        = {{del Pino}, Andr{\'e}s},
-  title         = "{GetGaia 2.0: automatic membership and systemic motions of stellar systems with Gaia}",
+  title         = "{GetGaia 2.0: Automatic membership and systemic motions of stellar systems with Gaia}",
   journal       = {Astronomy \& Astrophysics},
   year          = 2026,
   note          = {in press},
